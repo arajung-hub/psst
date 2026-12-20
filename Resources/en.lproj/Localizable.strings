@@ -71,3 +71,5 @@
 "고마워요. 잘 받았어요." = "Thanks, we got it.";
 "다음 버전을 만들 때 하나씩 읽어 볼게요." = "We'll read each one for the next version.";
 "보내지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요." = "Couldn't send it. Check your connection and try again.";
+"적은 내용과 앱 버전, macOS 버전만 보내요. 답장을 받고 싶으면 이메일을 남겨 주세요." = "Only your message, the app version and the macOS version are sent. Leave your email if you'd like a reply.";
+"답장받을 이메일 (선택)" = "Your email for a reply (optional)";

@@ -2329,6 +2329,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        // Use the icon file in this bundle directly. macOS can keep showing an older cached
+        // icon in alerts after the app is replaced in place (12/21: the feedback window
+        // showed the old mic and camera icon).
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+           let icon = NSImage(contentsOf: url) {
+            NSApp.applicationIconImage = icon
+        }
         configureStatusItem()
         configureMonitor()
         applyLaunchArguments()
@@ -2642,7 +2649,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func presentFeedback(draft: String = "", contact: String = "", note: String? = nil) {
         let alert = NSAlert()
         alert.messageText = L("불편한 점이나 바라는 점을 알려 주세요")
-        alert.informativeText = note ?? L("적은 내용과 앱 버전, macOS 버전만 보내요. 답장이 필요하면 연락받을 곳도 적어 주세요.")
+        alert.informativeText = note ?? L("적은 내용과 앱 버전, macOS 버전만 보내요. 답장을 받고 싶으면 이메일을 남겨 주세요.")
+        alert.icon = NSApp.applicationIconImage
         alert.addButton(withTitle: L("보내기"))
         alert.addButton(withTitle: L("취소"))
 
@@ -2656,9 +2664,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let scroll = NSScrollView(frame: NSRect(x: 0, y: 34, width: width, height: 110))
         scroll.documentView = textView
         scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .overlay
         scroll.borderType = .bezelBorder
         let contactField = NSTextField(frame: NSRect(x: 0, y: 0, width: width, height: 24))
-        contactField.placeholderString = L("연락받을 곳 (선택)")
+        contactField.placeholderString = L("답장받을 이메일 (선택)")
         contactField.stringValue = contact
         let accessory = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 144))
         accessory.addSubview(scroll)
