@@ -348,7 +348,8 @@ final class IndicatorView: NSView {
         rotation: CGFloat,
         scale: CGFloat
     ) {
-        let t = CGFloat(time)
+        // 15% quicker than 0.5.3, as asked on 12/20.
+        let t = CGFloat(time) * 1.15
         switch kind {
         case .quiet:
             return (
@@ -942,6 +943,32 @@ private final class FirstClickButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+/// A flat, light pill: no bezel line, just a soft fill so it sits quietly under the animal.
+private final class SoftPillButton: NSButton {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override var intrinsicContentSize: NSSize {
+        let text = (title as NSString).size(withAttributes: [.font: font ?? .systemFont(ofSize: 11)])
+        return NSSize(width: ceil(text.width) + 22, height: 24)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let pressed = isHighlighted
+        let fill = NSColor.labelColor.withAlphaComponent(pressed ? 0.14 : (isEnabled ? 0.07 : 0.04))
+        fill.setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2).fill()
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font ?? .systemFont(ofSize: 11),
+            .foregroundColor: isEnabled ? NSColor.labelColor : NSColor.secondaryLabelColor,
+        ]
+        let size = (title as NSString).size(withAttributes: attributes)
+        (title as NSString).draw(
+            at: NSPoint(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2),
+            withAttributes: attributes
+        )
+    }
+}
+
 /// What the turn-off controls show: which devices are on, which one is being turned off, and a failure note.
 struct DeviceControlState: Equatable {
     var microphoneOn = false
@@ -958,8 +985,8 @@ private final class DeviceControlTray {
     var onTurnOff: ((ZoomDevice) -> Void)?
 
     private let stack = NSStackView()
-    private let microphoneButton = FirstClickButton(title: "", target: nil, action: nil)
-    private let cameraButton = FirstClickButton(title: "", target: nil, action: nil)
+    private let microphoneButton = SoftPillButton(title: "", target: nil, action: nil)
+    private let cameraButton = SoftPillButton(title: "", target: nil, action: nil)
     private let messageLabel = NSTextField(labelWithString: "")
     private let target = ButtonTarget()
 
@@ -983,18 +1010,15 @@ private final class DeviceControlTray {
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
 
-        let background = NSVisualEffectView()
-        background.material = .popover
-        background.state = .active
-        background.blendingMode = .behindWindow
+        let background = NSView()
         background.wantsLayer = true
-        background.layer?.cornerRadius = 10
+        background.layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.94).cgColor
+        background.layer?.cornerRadius = 18
         background.layer?.masksToBounds = true
         panel.contentView = background
 
         for (button, tag) in [(microphoneButton, 0), (cameraButton, 1)] {
-            button.bezelStyle = .rounded
-            button.controlSize = .small
+            button.isBordered = false
             button.font = .systemFont(ofSize: 11, weight: .medium)
             button.tag = tag
             button.target = target
@@ -1002,11 +1026,12 @@ private final class DeviceControlTray {
         }
         messageLabel.font = .systemFont(ofSize: 11, weight: .medium)
         messageLabel.textColor = .secondaryLabelColor
+        messageLabel.alignment = .center
 
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 6
-        stack.edgeInsets = NSEdgeInsets(top: 6, left: 8, bottom: 6, right: 8)
+        stack.edgeInsets = NSEdgeInsets(top: 6, left: 6, bottom: 6, right: 6)
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.setViews([messageLabel, microphoneButton, cameraButton], in: .leading)
         background.addSubview(stack)
@@ -1015,6 +1040,7 @@ private final class DeviceControlTray {
             stack.trailingAnchor.constraint(equalTo: background.trailingAnchor),
             stack.topAnchor.constraint(equalTo: background.topAnchor),
             stack.bottomAnchor.constraint(equalTo: background.bottomAnchor),
+            stack.heightAnchor.constraint(greaterThanOrEqualToConstant: 36),
         ])
 
         target.handler = { [weak self] tag in
@@ -1029,8 +1055,12 @@ private final class DeviceControlTray {
         cameraButton.title = state.busy == .camera ? L("끄는 중") : L("카메라 끄기")
         microphoneButton.isEnabled = state.busy == nil
         cameraButton.isEnabled = state.busy == nil
+        microphoneButton.invalidateIntrinsicContentSize()
+        cameraButton.invalidateIntrinsicContentSize()
         messageLabel.stringValue = state.message ?? ""
         messageLabel.isHidden = state.message == nil
+        let side: CGFloat = state.message == nil ? 6 : 16
+        stack.edgeInsets = NSEdgeInsets(top: 6, left: side, bottom: 6, right: side)
         stack.layoutSubtreeIfNeeded()
         panel.setContentSize(stack.fittingSize)
     }
@@ -1159,7 +1189,7 @@ final class IndicatorPanelController: NSWindowController, NSWindowDelegate {
         guard let window else { return }
         let frame = window.frame
         let size = tray.panel.frame.size
-        var origin = NSPoint(x: frame.maxX - size.width, y: frame.minY - size.height - 6)
+        var origin = NSPoint(x: round(frame.midX - size.width / 2), y: frame.minY - size.height - 6)
         if let visible = (window.screen ?? NSScreen.main)?.visibleFrame {
             if origin.y < visible.minY { origin.y = frame.maxY + 6 }
             origin.x = max(visible.minX + 4, min(origin.x, visible.maxX - size.width - 4))
@@ -2589,6 +2619,22 @@ private func renderView(_ view: NSView, to url: URL) throws {
     try data.write(to: url)
 }
 
+private func exportControlPreviews(to directory: URL) throws {
+    let cases: [(String, DeviceControlState)] = [
+        ("controls-both", DeviceControlState(microphoneOn: true, cameraOn: true)),
+        ("controls-microphone", DeviceControlState(microphoneOn: true)),
+        ("controls-busy", DeviceControlState(microphoneOn: true, cameraOn: true, busy: .microphone)),
+        ("controls-failed", DeviceControlState(microphoneOn: true, message: L("Zoom에서 마이크를 직접 꺼 주세요"))),
+    ]
+    for (name, state) in cases {
+        let tray = DeviceControlTray()
+        tray.apply(state)
+        guard let view = tray.panel.contentView else { continue }
+        view.frame = NSRect(origin: .zero, size: tray.panel.frame.size)
+        try renderView(view, to: directory.appendingPathComponent("\(name).png"))
+    }
+}
+
 private func exportPreviews(to destination: String) throws {
     let fileManager = FileManager.default
     let root = URL(fileURLWithPath: destination, isDirectory: true)
@@ -2598,6 +2644,9 @@ private func exportPreviews(to destination: String) throws {
     let basicIconsRoot = root.appendingPathComponent("basic-menu-icons", isDirectory: true)
     let activeCharactersRoot = root.appendingPathComponent("characters-active", isDirectory: true)
     try fileManager.createDirectory(at: statesRoot, withIntermediateDirectories: true)
+    let controlsRoot = root.appendingPathComponent("controls", isDirectory: true)
+    try fileManager.createDirectory(at: controlsRoot, withIntermediateDirectories: true)
+    try exportControlPreviews(to: controlsRoot)
     try fileManager.createDirectory(at: menuIconsRoot, withIntermediateDirectories: true)
     try fileManager.createDirectory(at: basicStatesRoot, withIntermediateDirectories: true)
     try fileManager.createDirectory(at: basicIconsRoot, withIntermediateDirectories: true)
