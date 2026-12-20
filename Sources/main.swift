@@ -108,7 +108,7 @@ enum BasicVariant: String, CaseIterable {
         switch self {
         case .capsule: return NSSize(width: basicCapsuleWidth(), height: 50)
         case .dualTiles: return NSSize(width: 162, height: 66)
-        case .iconBar: return NSSize(width: 112, height: 46)
+        case .iconBar: return NSSize(width: 82, height: 46)
         case .statusRing: return NSSize(width: 86, height: 86)
         }
     }
@@ -835,8 +835,15 @@ private func drawBasicIndicator(
         for index in 0..<2 {
             let microphone = index == 0
             let on = microphone ? kind.microphoneOn : kind.cameraOn
-            let centerX = rect.minX + rect.width * (index == 0 ? 0.27 : 0.73)
-            let cell = NSRect(x: centerX - 17, y: rect.midY - 17, width: 34, height: 34)
+            // Same 5pt space above, below, at the ends and between the two circles (12/20 feedback).
+            let padding: CGFloat = 5
+            let size = rect.height - padding * 2
+            let cell = NSRect(
+                x: rect.minX + padding + CGFloat(index) * (size + 6),
+                y: rect.minY + padding,
+                width: size,
+                height: size
+            )
             let background = permission ? NSColor(hex: 0xd99028) : (on ? (microphone ? micColor : cameraColor) : dark)
             drawGlassSurface(
                 in: cell,
@@ -845,9 +852,9 @@ private func drawBasicIndicator(
                 glow: on ? background : nil,
                 pulse: pulse
             )
-            let icon = cell.insetBy(dx: 7, dy: 6)
+            let icon = cell.insetBy(dx: 6, dy: 5)
             if permission {
-                drawBasicSymbol(named: "exclamationmark.triangle.fill", in: icon, pointSize: 15, color: .white)
+                drawBasicSymbol(named: "exclamationmark.triangle.fill", in: icon, pointSize: 14, color: .white)
             } else {
                 drawDeviceSymbol(microphone: microphone, on: on, in: icon, color: .white, background: background)
             }
