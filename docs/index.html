@@ -77,13 +77,14 @@
     .specs dt { color: var(--slate); font-weight: 500; }
     .specs dd { margin: 0; color: #d9dcea; font-weight: 600; }
     .hero-art { position: relative; }
-    .screen { position: relative; max-height: 430px; border-radius: 18px; background: #2e3142; overflow: hidden; }
+    .screen { position: relative; padding-bottom: 18px; border-radius: 18px; background: #2e3142; overflow: hidden; }
     .menubar { position: relative; height: 32px; background: rgba(255,255,255,0.10); font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.85); }
     .menubar .app { position: absolute; right: 86px; top: 4px; width: 42px; height: 24px; border-radius: 6px; background: rgba(255,255,255,0.18); }
     .menubar .app img { position: absolute; left: 6px; top: 3px; height: 18px; display: block; }
     .menubar .time { position: absolute; right: 18px; top: 7px; line-height: 18px; }
-    .arrow { position: absolute; right: 97px; top: 40px; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 10px solid #ececec; }
-    .popover { margin: 18px 18px 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.22); }
+    /* The tail is drawn over the popover's top border so the two read as one shape (12/21). */
+    .arrow { position: absolute; z-index: 1; right: 96px; top: 40px; width: 22px; height: 11px; display: block; }
+    .popover { position: relative; margin: 18px 18px 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.22); }
     .popover img { width: 100%; display: block; }
 
     section { padding: 88px 0 0; }
@@ -191,7 +192,7 @@
               <span class="app"><img src="assets/hires/menu-capybara-microphone-on.png" alt=""></span>
               <span class="time">오후 2:30</span>
             </div>
-            <span class="arrow"></span>
+            <svg class="arrow" viewBox="0 0 22 11" aria-hidden="true"><path d="M0 11 L11 0 L22 11 Z" fill="#ececec"/><path d="M0.5 10.5 L11 0.7 L21.5 10.5" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1"/></svg>
             <div class="popover"><img src="assets/hires/settings-animal.png" alt="Psst 설정 창. 마이크 끄기 버튼, 기본형과 동물형 탭, 동물 12종"></div>
           </div>
         </div>
