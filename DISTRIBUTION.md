@@ -10,7 +10,7 @@ Apple Silicon Mac과 macOS 13 이상을 대상으로 만든 수업용 베타입�
 
 ## 다운로드
 
-[Mac용 설치 파일 (DMG, 0.5.6)](https://github.com/arajung-hub/psst/releases/download/v0.5.6/Psst-0.5.6-notarized-macOS.dmg)
+[Mac용 설치 파일 (DMG, 0.5.7)](https://github.com/arajung-hub/psst/releases/download/v0.5.7/Psst-0.5.7-notarized-macOS.dmg)
 
 [GitHub 최신 Release](https://github.com/arajung-hub/psst/releases/latest)
 

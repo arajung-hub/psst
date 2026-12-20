@@ -2060,6 +2060,24 @@ private final class StatusBadgeView: NSView {
 }
 
 private final class CharacterPickerViewController: NSViewController {
+    private let subtitle = NSTextField(labelWithString: "")
+    /// First launch only: the subtitle points at the menu bar icon, so people learn where Psst lives.
+    var showsOnboardingHint = false {
+        didSet { applyOnboardingHint() }
+    }
+
+    private func applyOnboardingHint() {
+        if showsOnboardingHint {
+            subtitle.stringValue = L("메뉴바의 이 아이콘을 누르면 언제든 이 창이 열려요")
+            subtitle.font = .systemFont(ofSize: 11, weight: .semibold)
+            subtitle.textColor = .labelColor
+        } else {
+            subtitle.stringValue = L("화면에 떠 있는 표시기의 모양을 골라요")
+            subtitle.font = .systemFont(ofSize: 11)
+            subtitle.textColor = .secondaryLabelColor
+        }
+    }
+
     var onSelectCharacter: ((CharacterProfile) -> Void)?
     var onSelectStyle: ((VisualStyle) -> Void)?
     var onSelectBasicVariant: ((BasicVariant) -> Void)?
@@ -2111,9 +2129,9 @@ private final class CharacterPickerViewController: NSViewController {
 
         let title = NSTextField(labelWithString: "Psst")
         title.font = .systemFont(ofSize: 17, weight: .bold)
-        let subtitle = NSTextField(labelWithString: L("화면에 떠 있는 표시기의 모양을 골라요"))
-        subtitle.font = .systemFont(ofSize: 11)
-        subtitle.textColor = .secondaryLabelColor
+        subtitle.lineBreakMode = .byTruncatingTail
+        subtitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        applyOnboardingHint()
         let heading = NSStackView(views: [title, subtitle])
         heading.orientation = .vertical
         heading.alignment = .leading
@@ -2356,6 +2374,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        // Only one Psst at a time. A second copy (opened twice, or another Psst.app on disk)
+        // asks the running one to open its settings window and quits, so the menu bar never
+        // shows two animals (12/21).
+        if !CommandLine.arguments.contains(where: { $0.hasPrefix("--") }),
+           let bundleID = Bundle.main.bundleIdentifier,
+           NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+               .contains(where: { $0 != NSRunningApplication.current && !$0.isTerminated }) {
+            DistributedNotificationCenter.default().postNotificationName(
+                AppDelegate.showPickerNotification, object: nil, userInfo: nil, deliverImmediately: true)
+            NSApp.terminate(nil)
+            return
+        }
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(showPickerFromAnotherLaunch),
+            name: AppDelegate.showPickerNotification, object: nil)
         // Use the icon file in this bundle directly. macOS can keep showing an older cached
         // icon in alerts after the app is replaced in place (12/21: the feedback window
         // showed the old mic and camera icon).
@@ -2367,6 +2400,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         configureMonitor()
         applyLaunchArguments()
         configureAnalytics()
+        if !(analytics.isConfigured && !analytics.isSuppressed && analytics.consent == nil) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                self?.showOnboardingIfNeeded()
+            }
+        }
+    }
+
+    static let showPickerNotification = Notification.Name("com.arajung.psst.showPicker")
+    private static let onboardingShownKey = "psst.onboarding.shown"
+
+    /// Opening Psst again while it runs (Finder, Launchpad, Spotlight) shows the settings window
+    /// instead of doing nothing, since the app has no Dock icon or window of its own.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPicker()
+        return false
+    }
+
+    @objc private func showPickerFromAnotherLaunch() {
+        DispatchQueue.main.async { [weak self] in self?.showPicker() }
+    }
+
+    /// First launch: open the settings window under the menu bar icon once, with a line that
+    /// says the icon opens it, because people did not notice the app lives in the menu bar.
+    private func showOnboardingIfNeeded() {
+        guard !CommandLine.arguments.contains(where: { $0.hasPrefix("--") }),
+              !UserDefaults.standard.bool(forKey: AppDelegate.onboardingShownKey) else { return }
+        UserDefaults.standard.set(true, forKey: AppDelegate.onboardingShownKey)
+        showPicker(onboarding: true)
     }
 
     private func configureStatusItem() {
@@ -2638,17 +2699,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func presentInitialAnalyticsConsent() {
         NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = L("익명 사용 통계를 보낼까요?")
-        alert.informativeText = L("앱 실행과 선택한 표시 스타일만 수집해요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 수집하지 않아요. 설정 창의 익명 통계에서 언제든 끌 수 있어요.")
-        alert.alertStyle = .informational
-        alert.addButton(withTitle: L("보내기"))
-        alert.addButton(withTitle: L("보내지 않기"))
+        let alert = makeWelcomeAlert()
 
         let enabled = alert.runModal() == .alertFirstButtonReturn
         analytics.setConsent(enabled)
         if enabled { trackAppOpen() }
         refreshPicker()
+        showOnboardingIfNeeded()
     }
 
     /// "의견 보내기": a small native window with the message and an optional contact.
@@ -2710,12 +2767,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func showPicker() {
+    private func showPicker(onboarding: Bool = false) {
         guard let button = statusItem?.button else { return }
+        pickerController?.showsOnboardingHint = onboarding
         refreshPicker()
         NSApp.activate(ignoringOtherApps: true)
         pickerPopover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
+}
+
+/// First-launch welcome (0.5.7): where Psst lives, the one permission it needs, and what
+/// anonymous stats are, then the stats choice. The settings window opens right after.
+private func makeWelcomeAlert() -> NSAlert {
+    let alert = NSAlert()
+    alert.messageText = L("Psst는 메뉴바에 있어요")
+    alert.informativeText = [
+        L("메뉴바의 동물 아이콘을 누르면 설정 창이 열려요. Zoom 회의가 시작되면 화면에 상태 창이 떠요."),
+        L("Zoom 상태를 읽으려면 손쉬운 사용 권한이 필요해요. 시스템 설정의 개인정보 보호 및 보안, 손쉬운 사용에서 Psst를 켜 주세요."),
+        L("익명 통계는 앱을 고치는 데 써요. 앱을 켠 것과 고른 모양만 보내고, 이름, Zoom 회의 정보, 마이크와 카메라 상태는 보내지 않아요. 설정 창의 익명 통계 스위치로 언제든 끌 수 있어요."),
+    ].joined(separator: "\n\n")
+    alert.icon = NSApp.applicationIconImage
+    alert.alertStyle = .informational
+    alert.addButton(withTitle: L("통계 보내고 시작하기"))
+    alert.addButton(withTitle: L("보내지 않고 시작하기"))
+    return alert
 }
 
 private func renderView(_ view: NSView, to url: URL) throws {
@@ -2792,6 +2867,24 @@ private func exportHighResolution(to destination: String) throws {
         NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
             try? renderView(picker.view, to: root.appendingPathComponent("settings-\(style.rawValue).png"), scale: 3)
         }
+    }
+    let welcome = makeWelcomeAlert()
+    welcome.layout()
+    if let content = welcome.window.contentView {
+        content.appearance = NSAppearance(named: .aqua)
+        NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
+            try? renderView(content, to: root.appendingPathComponent("welcome.png"), scale: 2)
+        }
+    }
+    // First launch: no meeting yet, with the line that points at the menu bar icon.
+    let onboarding = CharacterPickerViewController(
+        character: .defaultCharacter, style: .animal, basicVariant: .capsule,
+        kind: .quiet, observation: .noMeeting
+    )
+    onboarding.view.appearance = NSAppearance(named: .aqua)
+    onboarding.showsOnboardingHint = true
+    NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
+        try? renderView(onboarding.view, to: root.appendingPathComponent("settings-onboarding.png"), scale: 2)
     }
     let tray = DeviceControlTray()
     tray.apply(DeviceControlState(microphoneOn: true, cameraOn: true))

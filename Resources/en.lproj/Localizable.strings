@@ -36,7 +36,7 @@
 "익명 사용 통계를 보낼까요?" = "Send anonymous usage stats?";
 "작은 공간에 아이콘만" = "Icons only, for tight spaces";
 "접근성 권한 필요" = "Accessibility access needed";
-"접근성 설정" = "Accessibility Settings";
+"접근성 설정" = "Accessibility";
 "종료" = "Quit";
 "청록 용공룡" = "Teal dragon";
 "취소" = "Cancel";
@@ -63,7 +63,7 @@
 "카메라 끄기" = "Turn off camera";
 "Zoom에서 마이크를 직접 꺼 주세요" = "Please turn off your mic in Zoom";
 "Zoom에서 카메라를 직접 꺼 주세요" = "Please turn off your camera in Zoom";
-"의견 보내기" = "Send feedback";
+"의견 보내기" = "Feedback";
 "불편한 점이나 바라는 점을 알려 주세요" = "Tell us what bugs you or what you'd like";
 "적은 내용과 앱 버전, macOS 버전만 보내요. 답장이 필요하면 연락받을 곳도 적어 주세요." = "Only your message, the app version and the macOS version are sent. Add a contact if you'd like a reply.";
 "연락받을 곳 (선택)" = "Contact (optional)";
@@ -76,3 +76,12 @@
 "익명 통계" = "Anonymous stats";
 "앱 실행과 선택한 표시 스타일만 보내요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 보내지 않아요." = "Only app launches and your indicator style are sent. Never your name, Zoom meeting details, or mic and camera state.";
 "앱 실행과 선택한 표시 스타일만 수집해요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 수집하지 않아요. 설정 창의 익명 통계에서 언제든 끌 수 있어요." = "Psst only collects app launches and the indicator style you choose. It never collects your name, Zoom meeting details, or mic and camera state. You can turn this off anytime with Anonymous stats in the settings window.";
+
+"메뉴바의 이 아이콘을 누르면 언제든 이 창이 열려요" = "Open this anytime from the menu bar icon";
+
+"Psst는 메뉴바에 있어요" = "Psst lives in the menu bar";
+"메뉴바의 동물 아이콘을 누르면 설정 창이 열려요. Zoom 회의가 시작되면 화면에 상태 창이 떠요." = "Click the animal icon in the menu bar to open settings. A status window appears on screen when a Zoom meeting starts.";
+"Zoom 상태를 읽으려면 손쉬운 사용 권한이 필요해요. 시스템 설정의 개인정보 보호 및 보안, 손쉬운 사용에서 Psst를 켜 주세요." = "To read Zoom's status, Psst needs Accessibility access. Turn on Psst in System Settings, Privacy & Security, Accessibility.";
+"익명 통계는 앱을 고치는 데 써요. 앱을 켠 것과 고른 모양만 보내고, 이름, Zoom 회의 정보, 마이크와 카메라 상태는 보내지 않아요. 설정 창의 익명 통계 스위치로 언제든 끌 수 있어요." = "Anonymous stats help improve the app. Psst only sends app launches and the style you pick, never your name, Zoom meeting details, or mic and camera state. You can turn this off anytime with the Anonymous stats switch in settings.";
+"통계 보내고 시작하기" = "Send stats and start";
+"보내지 않고 시작하기" = "Start without stats";
