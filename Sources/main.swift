@@ -2699,9 +2699,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func presentInitialAnalyticsConsent() {
         NSApp.activate(ignoringOtherApps: true)
-        let alert = makeWelcomeAlert()
-
-        let enabled = alert.runModal() == .alertFirstButtonReturn
+        let enabled = WelcomePanel().runModal()
         analytics.setConsent(enabled)
         if enabled { trackAppOpen() }
         refreshPicker()
@@ -2776,21 +2774,100 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// First-launch welcome (0.5.7): where Psst lives, the one permission it needs, and what
-/// anonymous stats are, then the stats choice. The settings window opens right after.
-private func makeWelcomeAlert() -> NSAlert {
-    let alert = NSAlert()
-    alert.messageText = L("Psst는 메뉴바에 있어요")
-    alert.informativeText = [
-        L("메뉴바의 동물 아이콘을 누르면 설정 창이 열려요. Zoom 회의가 시작되면 화면에 상태 창이 떠요."),
-        L("Zoom 상태를 읽으려면 손쉬운 사용 권한이 필요해요. 시스템 설정의 개인정보 보호 및 보안, 손쉬운 사용에서 Psst를 켜 주세요."),
-        L("익명 통계는 앱을 고치는 데 써요. 앱을 켠 것과 고른 모양만 보내고, 이름, Zoom 회의 정보, 마이크와 카메라 상태는 보내지 않아요. 설정 창의 익명 통계 스위치로 언제든 끌 수 있어요."),
-    ].joined(separator: "\n\n")
-    alert.icon = NSApp.applicationIconImage
-    alert.alertStyle = .informational
-    alert.addButton(withTitle: L("통계 보내고 시작하기"))
-    alert.addButton(withTitle: L("보내지 않고 시작하기"))
-    return alert
+/// First-launch welcome: the one permission Psst needs and what anonymous stats are, then the
+/// stats choice. The settings window opens right after and points at the menu bar icon itself.
+///
+/// Built by hand instead of NSAlert so it is always the wide layout: NSAlert stacks its buttons
+/// in a narrow column whenever the text is short, which made the two choices read as
+/// "recommended" and "other". The measurements copy NSAlert's own wide layout (520 wide,
+/// 64pt icon, 13pt text, 28pt buttons) so it still sits with macOS alerts. Nothing is
+/// preselected, so Return alone never turns stats on; Esc starts without stats.
+private final class WelcomePanel: NSObject {
+    let panel: NSPanel
+
+    private final class Content: NSView {
+        override var isFlipped: Bool { true }
+    }
+
+    override init() {
+        let textX: CGFloat = 92, textWidth: CGFloat = 408
+
+        let icon = NSImageView(frame: NSRect(x: 20, y: 20, width: 64, height: 64))
+        icon.image = NSApp.applicationIconImage
+        icon.imageScaling = .scaleProportionallyUpOrDown
+
+        let title = NSTextField(labelWithString: L("Psst는 메뉴바에 있어요"))
+        title.font = .boldSystemFont(ofSize: 13)
+        title.frame = NSRect(x: textX, y: 44, width: textWidth, height: 16)
+
+        let body = NSTextField(wrappingLabelWithString: [
+            L("Zoom 상태를 읽으려면 시스템 설정의 개인정보 보호 및 보안, 손쉬운 사용에서 Psst를 켜 주세요."),
+            L("익명 통계는 앱을 고치는 데 쓰고, 앱을 켠 것과 고른 모양만 보내요. 설정 창에서 언제든 끌 수 있어요."),
+        ].joined(separator: "\n\n"))
+        body.font = .systemFont(ofSize: 13)
+        body.isSelectable = false
+        body.preferredMaxLayoutWidth = textWidth
+        let bodyHeight = ceil(body.fittingSize.height)
+        body.frame = NSRect(x: textX, y: 76, width: textWidth, height: bodyHeight)
+
+        func choice(_ text: String, sendsStats: Bool) -> NSButton {
+            let button = NSButton(title: text, target: nil, action: nil)
+            button.bezelStyle = .push
+            button.controlSize = .large
+            button.keyEquivalent = sendsStats ? "" : "\u{1b}"
+            button.tag = sendsStats ? 1 : 0
+            let font = button.font ?? .systemFont(ofSize: 13)
+            let textWidth = ceil((text as NSString).size(withAttributes: [.font: font]).width)
+            button.frame.size = NSSize(width: textWidth + 49, height: 28)
+            return button
+        }
+        let send = choice(L("통계 보내고 시작하기"), sendsStats: true)
+        let skip = choice(L("보내지 않고 시작하기"), sendsStats: false)
+
+        let width = max(520, textX + skip.frame.width + 8 + send.frame.width + 16)
+        let buttonsY = max(84, 76 + bodyHeight) + 16
+        send.frame.origin = NSPoint(x: width - 16 - send.frame.width, y: buttonsY)
+        skip.frame.origin = NSPoint(x: send.frame.minX - 8 - skip.frame.width, y: buttonsY)
+
+        let content = Content(frame: NSRect(x: 0, y: 0, width: width, height: buttonsY + 28 + 16))
+        [icon, title, body, skip, send].forEach(content.addSubview)
+
+        panel = NSPanel(
+            contentRect: content.frame,
+            styleMask: [.titled, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        panel.title = "Psst"
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            panel.standardWindowButton(kind)?.isHidden = true
+        }
+        panel.isMovableByWindowBackground = true
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.contentView = content
+        super.init()
+
+        for button in [send, skip] {
+            button.target = self
+            button.action = #selector(choose(_:))
+        }
+    }
+
+    /// Shows the window and waits for a choice. True means the person chose to send stats.
+    func runModal() -> Bool {
+        panel.center()
+        panel.makeKeyAndOrderFront(nil)
+        let response = NSApp.runModal(for: panel)
+        panel.orderOut(nil)
+        return response == .OK
+    }
+
+    @objc private func choose(_ sender: NSButton) {
+        NSApp.stopModal(withCode: sender.tag == 1 ? .OK : .cancel)
+    }
 }
 
 private func renderView(_ view: NSView, to url: URL) throws {
@@ -2868,12 +2945,11 @@ private func exportHighResolution(to destination: String) throws {
             try? renderView(picker.view, to: root.appendingPathComponent("settings-\(style.rawValue).png"), scale: 3)
         }
     }
-    let welcome = makeWelcomeAlert()
-    welcome.layout()
-    if let content = welcome.window.contentView {
-        content.appearance = NSAppearance(named: .aqua)
+    let welcome = WelcomePanel().panel
+    if let frame = welcome.contentView?.superview {
+        frame.appearance = NSAppearance(named: .aqua)
         NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
-            try? renderView(content, to: root.appendingPathComponent("welcome.png"), scale: 2)
+            try? renderView(frame, to: root.appendingPathComponent("welcome.png"), scale: 2)
         }
     }
     // First launch: no meeting yet, with the line that points at the menu bar icon.
