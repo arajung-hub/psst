@@ -2791,6 +2791,29 @@ if CommandLine.arguments.contains("--diagnose-once") {
     RunLoop.main.run()
 }
 
+// Developer check: `--diagnose-turn-off microphone|camera <output-file>` presses Zoom's turn-off control once
+// and writes the result. It only ever turns a device off.
+if let index = CommandLine.arguments.firstIndex(of: "--diagnose-turn-off"),
+   CommandLine.arguments.indices.contains(index + 2) {
+    let device: ZoomDevice = CommandLine.arguments[index + 1] == "camera" ? .camera : .microphone
+    let output = URL(fileURLWithPath: CommandLine.arguments[index + 2])
+    let monitor = ZoomStatusMonitor()
+    var before = "unknown"
+    monitor.onObservation = { before = String(describing: $0) }
+    monitor.start()
+    monitor.stop()
+    monitor.onObservation = nil
+    monitor.turnOff(device) { succeeded in
+        var after = "unknown"
+        monitor.onObservation = { after = String(describing: $0) }
+        monitor.start()
+        monitor.stop()
+        try? "before: \(before)\nturned off: \(succeeded)\nafter: \(after)\n".write(to: output, atomically: true, encoding: .utf8)
+        exit(succeeded ? EXIT_SUCCESS : EXIT_FAILURE)
+    }
+    RunLoop.main.run()
+}
+
 if let exportFlagIndex = CommandLine.arguments.firstIndex(of: "--export-previews"),
    CommandLine.arguments.indices.contains(exportFlagIndex + 1) {
     try exportPreviews(to: CommandLine.arguments[exportFlagIndex + 1])
