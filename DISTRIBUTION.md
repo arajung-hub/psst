@@ -10,9 +10,9 @@ Apple Silicon Mac과 macOS 13 이상을 대상으로 만든 수업용 베타입�
 
 ## 다운로드
 
-[Mac용 설치 파일 (DMG, 0.5.3)](https://github.com/arajung-hub/on-air-companion/releases/download/v0.5.3/Psst-0.5.3-notarized-macOS.dmg)
+[Mac용 설치 파일 (DMG, 0.5.3)](https://github.com/arajung-hub/psst/releases/download/v0.5.3/Psst-0.5.3-notarized-macOS.dmg)
 
-[GitHub 최신 Release](https://github.com/arajung-hub/on-air-companion/releases/latest)
+[GitHub 최신 Release](https://github.com/arajung-hub/psst/releases/latest)
 
 ## 설치
 
@@ -24,7 +24,7 @@ On Air Companion 0.4.7 이하를 쓰던 경우에는 예전 앱을 종료하고 
 
 ## 첫 실행
 
-인터넷에서 받은 앱이라는 확인창이 나오면 **열기**를 누릅니다. ‘컴퓨터를 손상시킴’이나 ‘손상된 앱’ 경고가 나오면 실행하지 말고 [GitHub Issues](https://github.com/arajung-hub/on-air-companion/issues)에 알려 주세요.
+인터넷에서 받은 앱이라는 확인창이 나오면 **열기**를 누릅니다. ‘컴퓨터를 손상시킴’이나 ‘손상된 앱’ 경고가 나오면 실행하지 말고 [GitHub Issues](https://github.com/arajung-hub/psst/issues)에 알려 주세요.
 
 ## 접근성 권한
 
@@ -55,7 +55,7 @@ Zoom 데스크톱 앱에서 회의에 들어간 뒤 마이크와 카메라 상�
 
 ## 문제 제보
 
-[GitHub Issues](https://github.com/arajung-hub/on-air-companion/issues)에 사용한 macOS 버전, Mac 기종, Zoom 버전과 증상을 적어 주세요. 회의 링크, 참가자 이름이나 개인정보가 보이는 화면은 올리지 마세요.
+[GitHub Issues](https://github.com/arajung-hub/psst/issues)에 사용한 macOS 버전, Mac 기종, Zoom 버전과 증상을 적어 주세요. 회의 링크, 참가자 이름이나 개인정보가 보이는 화면은 올리지 마세요.
 
 ## 개발과 배포
 
@@ -74,7 +74,7 @@ Developer ID 서명과 공증: `zsh scripts/sign-and-notarize.sh --run` (아래 
 3. 터미널에서 아래 명령을 직접 실행해 공증용 인증 정보를 키체인에 저장합니다. Apple 계정 암호나 앱 전용 암호를 채팅, GitHub 또는 소스 파일에 넣지 않습니다.
 
 ```bash
-xcrun notarytool store-credentials on-air-companion
+xcrun notarytool store-credentials onair-notary
 ```
 
 이 명령은 필요한 계정 정보를 대화형으로 묻습니다. 키체인 프로파일 이름은 별칭이며 암호가 아닙니다.
@@ -83,7 +83,7 @@ xcrun notarytool store-credentials on-air-companion
 
 ```bash
 OAC_SIGNING_IDENTITY='Developer ID Application: 본인 이름 (TEAM_ID)' \
-OAC_NOTARY_PROFILE='on-air-companion' \
+OAC_NOTARY_PROFILE='onair-notary' \
 zsh scripts/sign-and-notarize.sh --check
 ```
 
@@ -91,7 +91,7 @@ zsh scripts/sign-and-notarize.sh --check
 
 ```bash
 OAC_SIGNING_IDENTITY='Developer ID Application: 본인 이름 (TEAM_ID)' \
-OAC_NOTARY_PROFILE='on-air-companion' \
+OAC_NOTARY_PROFILE='onair-notary' \
 zsh scripts/sign-and-notarize.sh --run
 ```
 

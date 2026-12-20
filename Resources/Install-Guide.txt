@@ -21,4 +21,4 @@ Dock에 아이콘이 없어도 메뉴바 앱이 실행 중일 수 있습니다.
 알림창의 상태가 다르게 보이면 Zoom 자체 아이콘으로 확인해 주세요.
 실행이 차단되거나 손상된 앱이라는 경고가 나오면 다운로드 페이지에서 안내를 확인해 주세요.
 
-소스와 배포: https://github.com/arajung-hub/on-air-companion
+소스와 배포: https://github.com/arajung-hub/psst

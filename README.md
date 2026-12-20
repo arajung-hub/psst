@@ -11,12 +11,12 @@ Zoom 회의 중 마이크와 카메라 상태를 기본형 또는 동물형으�
 
 ## 다운로드
 
-최신 베타는 [GitHub Releases](https://github.com/arajung-hub/on-air-companion/releases/latest)에서 받을 수 있습니다.
+최신 베타는 [GitHub Releases](https://github.com/arajung-hub/psst/releases/latest)에서 받을 수 있습니다.
 
-[Mac용 설치 파일 받기 (DMG, 0.5.3)](https://github.com/arajung-hub/on-air-companion/releases/download/v0.5.3/Psst-0.5.3-notarized-macOS.dmg)
+[Mac용 설치 파일 받기 (DMG, 0.5.3)](https://github.com/arajung-hub/psst/releases/download/v0.5.3/Psst-0.5.3-notarized-macOS.dmg)
 
 <p align="center">
-  <a href="https://github.com/arajung-hub/on-air-companion/releases/latest">
+  <a href="https://github.com/arajung-hub/psst/releases/latest">
     <img src="preview/downloadqr.png" width="180" alt="최신 베타 다운로드 QR 코드">
   </a>
 </p>
@@ -40,9 +40,9 @@ On Air Companion 0.4.7 이하를 쓰던 경우에는 예전 앱을 종료하고 
 
 ## 발표자료
 
-[최신 발표 PPT](https://github.com/arajung-hub/on-air-companion/releases/download/v0.4.7-beta/Psst-story-v5.pptx)
+[최신 발표 PPT](https://github.com/arajung-hub/psst/releases/download/v0.4.7-beta/Psst-story-v5.pptx)
 
-[웹 발표자료 ZIP](https://github.com/arajung-hub/on-air-companion/releases/download/v0.4.7-beta/Psst-web-v5.zip)
+[웹 발표자료 ZIP](https://github.com/arajung-hub/psst/releases/download/v0.4.7-beta/Psst-web-v5.zip)
 
 ## 익명 사용 통계
 

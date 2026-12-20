@@ -11,7 +11,7 @@ Psst은 사용자가 동의한 경우에만 다음 네 가지 이벤트를 Supab
 
 ## 개발자용 Supabase 연결
 
-배포 빌드는 `on-air-companion` Supabase 프로젝트에 연결되어 있으며, Publishable key만 앱 번들에 포함합니다. Secret key는 앱이나 저장소에 넣지 않습니다.
+배포 빌드는 `psst` Supabase 프로젝트에 연결되어 있으며, Publishable key만 앱 번들에 포함합니다. Secret key는 앱이나 저장소에 넣지 않습니다.
 
 아래 절차는 앱을 배포하는 개발자용입니다. 앱 사용자는 Supabase 계정이나 별도의 연결 설정 없이, 첫 실행에서 익명 통계 전송 여부만 선택합니다. 동의한 사용자의 이벤트는 앱에 설정된 공통 프로젝트로 전송됩니다.
 
@@ -25,7 +25,7 @@ Psst은 사용자가 동의한 경우에만 다음 네 가지 이벤트를 Supab
 
 ## 통계 확인
 
-1. Supabase Dashboard에서 `on-air-companion` 프로젝트를 엽니다.
+1. Supabase Dashboard에서 `psst` 프로젝트를 엽니다.
 2. Table Editor에서 `public.analytics_events` 테이블을 선택합니다.
 3. `style` 열의 `basic`은 기본형, `animal`은 동물형입니다.
 4. `event_name`이 `style_selected`인 행은 스타일 선택 기록입니다. `app_open` 행에는 앱 실행 당시의 스타일이 기록됩니다.
