@@ -108,7 +108,7 @@ enum BasicVariant: String, CaseIterable {
         switch self {
         case .capsule: return NSSize(width: basicCapsuleWidth(), height: 50)
         case .dualTiles: return NSSize(width: 162, height: 66)
-        case .iconBar: return NSSize(width: 84, height: 42)
+        case .iconBar: return NSSize(width: 86, height: 46)
         case .statusRing: return NSSize(width: 86, height: 86)
         }
     }
@@ -825,32 +825,40 @@ private func drawBasicIndicator(
             )
         }
     case .iconBar:
-        // Just the two circles. Their colors already carry the state, so the dark bar that
-        // used to wrap them only boxed them a second time (12/20 feedback).
+        // One pill with just the two icons inside, no circles (12/20 feedback).
+        // A device that is on gets its color on the icon itself; off stays a grey slashed icon.
+        let pillTint = permission ? NSColor(hex: 0xd99028) : dark
+        drawGlassSurface(
+            in: rect,
+            radius: rect.height / 2,
+            tint: pillTint,
+            glow: kind.isUrgent ? (kind == .camera ? cameraColor : micColor) : nil,
+            pulse: pulse
+        )
+        let iconSize = NSSize(width: 22, height: 23)
+        if permission {
+            // One warning is enough; two side by side only repeats it.
+            drawBasicSymbol(
+                named: "exclamationmark.triangle.fill",
+                in: NSRect(x: rect.midX - iconSize.width / 2, y: rect.midY - iconSize.height / 2,
+                           width: iconSize.width, height: iconSize.height),
+                pointSize: 16, color: .white
+            )
+            break
+        }
+        let gap: CGFloat = 12
+        let startX = rect.midX - (iconSize.width * 2 + gap) / 2
         for index in 0..<2 {
             let microphone = index == 0
             let on = microphone ? kind.microphoneOn : kind.cameraOn
-            let size = rect.height
-            let cell = NSRect(
-                x: rect.minX + CGFloat(index) * (size + 6),
-                y: rect.minY,
-                width: size,
-                height: size
+            let icon = NSRect(
+                x: startX + CGFloat(index) * (iconSize.width + gap),
+                y: rect.midY - iconSize.height / 2,
+                width: iconSize.width,
+                height: iconSize.height
             )
-            let background = permission ? NSColor(hex: 0xd99028) : (on ? (microphone ? micColor : cameraColor) : dark)
-            drawGlassSurface(
-                in: cell,
-                radius: cell.width / 2,
-                tint: background,
-                glow: on ? background : nil,
-                pulse: pulse
-            )
-            let icon = cell.insetBy(dx: 7, dy: 6)
-            if permission {
-                drawBasicSymbol(named: "exclamationmark.triangle.fill", in: icon, pointSize: 15, color: .white)
-            } else {
-                drawDeviceSymbol(microphone: microphone, on: on, in: icon, color: .white, background: background)
-            }
+            let color = NSColor(hex: microphone ? 0xff5a68 : 0x8f80ff)
+            drawDeviceSymbol(microphone: microphone, on: on, in: icon, color: color, background: pillTint)
         }
     case .statusRing:
         let circle = aspectFit(imageSize: NSSize(width: 1, height: 1), in: rect)
