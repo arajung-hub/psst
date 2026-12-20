@@ -108,7 +108,7 @@ enum BasicVariant: String, CaseIterable {
         switch self {
         case .capsule: return NSSize(width: basicCapsuleWidth(), height: 50)
         case .dualTiles: return NSSize(width: 162, height: 66)
-        case .iconBar: return NSSize(width: 82, height: 46)
+        case .iconBar: return NSSize(width: 90, height: 46)
         case .statusRing: return NSSize(width: 86, height: 86)
         }
     }
