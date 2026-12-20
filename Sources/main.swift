@@ -2771,6 +2771,8 @@ private func exportHighResolution(to destination: String) throws {
         try renderImage(makeCharacterIcon(character: character, kind: .microphone),
                         to: root.appendingPathComponent("menu-\(character.id)-microphone-on.png"), scale: scale)
     }
+    try renderImage(makeBasicStatusIcon(kind: .microphone),
+                    to: root.appendingPathComponent("menu-basic-microphone-on.png"), scale: scale)
     for variant in BasicVariant.allCases {
         for kind in IndicatorKind.allCases {
             let view = BasicIndicatorView(frame: NSRect(origin: .zero, size: variant.panelSize))
