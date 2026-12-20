@@ -108,7 +108,7 @@ enum BasicVariant: String, CaseIterable {
         switch self {
         case .capsule: return NSSize(width: basicCapsuleWidth(), height: 50)
         case .dualTiles: return NSSize(width: 162, height: 66)
-        case .iconBar: return NSSize(width: 82, height: 46)
+        case .iconBar: return NSSize(width: 84, height: 42)
         case .statusRing: return NSSize(width: 86, height: 86)
         }
     }
@@ -825,22 +825,15 @@ private func drawBasicIndicator(
             )
         }
     case .iconBar:
-        drawGlassSurface(
-            in: rect,
-            radius: rect.height / 2,
-            tint: dark,
-            glow: kind.isUrgent ? (kind == .camera ? cameraColor : micColor) : nil,
-            pulse: pulse
-        )
+        // Just the two circles. Their colors already carry the state, so the dark bar that
+        // used to wrap them only boxed them a second time (12/20 feedback).
         for index in 0..<2 {
             let microphone = index == 0
             let on = microphone ? kind.microphoneOn : kind.cameraOn
-            // Same 5pt space above, below, at the ends and between the two circles (12/20 feedback).
-            let padding: CGFloat = 5
-            let size = rect.height - padding * 2
+            let size = rect.height
             let cell = NSRect(
-                x: rect.minX + padding + CGFloat(index) * (size + 6),
-                y: rect.minY + padding,
+                x: rect.minX + CGFloat(index) * (size + 6),
+                y: rect.minY,
                 width: size,
                 height: size
             )
@@ -852,9 +845,9 @@ private func drawBasicIndicator(
                 glow: on ? background : nil,
                 pulse: pulse
             )
-            let icon = cell.insetBy(dx: 6, dy: 5)
+            let icon = cell.insetBy(dx: 7, dy: 6)
             if permission {
-                drawBasicSymbol(named: "exclamationmark.triangle.fill", in: icon, pointSize: 14, color: .white)
+                drawBasicSymbol(named: "exclamationmark.triangle.fill", in: icon, pointSize: 15, color: .white)
             } else {
                 drawDeviceSymbol(microphone: microphone, on: on, in: icon, color: .white, background: background)
             }
