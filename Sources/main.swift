@@ -2709,6 +2709,66 @@ private func renderView(_ view: NSView, to url: URL) throws {
     try data.write(to: url)
 }
 
+/// Renders a view at `scale` pixels per point, for sharp images on the site and the meta image.
+private func renderView(_ view: NSView, to url: URL, scale: CGFloat) throws {
+    view.layoutSubtreeIfNeeded()
+    guard let rep = NSBitmapImageRep(
+        bitmapDataPlanes: nil,
+        pixelsWide: Int(view.bounds.width * scale), pixelsHigh: Int(view.bounds.height * scale),
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    ) else { return }
+    rep.size = view.bounds.size
+    view.cacheDisplay(in: view.bounds, to: rep)
+    guard let data = rep.representation(using: .png, properties: [:]) else { return }
+    try data.write(to: url)
+}
+
+private func renderImage(_ image: NSImage, to url: URL, scale: CGFloat) throws {
+    guard let rep = NSBitmapImageRep(
+        bitmapDataPlanes: nil,
+        pixelsWide: Int(image.size.width * scale), pixelsHigh: Int(image.size.height * scale),
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    ) else { return }
+    rep.size = image.size
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    image.draw(in: NSRect(origin: .zero, size: image.size))
+    NSGraphicsContext.restoreGraphicsState()
+    guard let data = rep.representation(using: .png, properties: [:]) else { return }
+    try data.write(to: url)
+}
+
+/// `--export-hires <dir>`: the indicators, the off buttons and the menu bar icon at 4x.
+private func exportHighResolution(to destination: String) throws {
+    let root = URL(fileURLWithPath: destination, isDirectory: true)
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let scale: CGFloat = 4
+    for character in CharacterProfile.all {
+        for kind in [IndicatorKind.microphone, .live, .quiet] {
+            let view = IndicatorView(frame: NSRect(origin: .zero, size: VisualStyle.animal.panelSize), character: character)
+            view.apply(kind, character: character)
+            try renderView(view, to: root.appendingPathComponent("\(character.id)-\(kind.filename).png"), scale: scale)
+        }
+        try renderImage(makeCharacterIcon(character: character, kind: .microphone),
+                        to: root.appendingPathComponent("menu-\(character.id)-microphone-on.png"), scale: scale)
+    }
+    for variant in BasicVariant.allCases {
+        for kind in IndicatorKind.allCases {
+            let view = BasicIndicatorView(frame: NSRect(origin: .zero, size: variant.panelSize))
+            view.apply(kind, variant: variant)
+            try renderView(view, to: root.appendingPathComponent("\(variant.rawValue)-\(kind.filename).png"), scale: scale)
+        }
+    }
+    let tray = DeviceControlTray()
+    tray.apply(DeviceControlState(microphoneOn: true, cameraOn: true))
+    if let view = tray.panel.contentView {
+        view.frame = NSRect(origin: .zero, size: tray.panel.frame.size)
+        try renderView(view, to: root.appendingPathComponent("controls-both.png"), scale: scale)
+    }
+}
+
 private func exportControlPreviews(to directory: URL) throws {
     let cases: [(String, DeviceControlState)] = [
         ("controls-both", DeviceControlState(microphoneOn: true, cameraOn: true)),
@@ -2932,6 +2992,18 @@ if CommandLine.arguments.contains("--diagnose-once") {
 
 // Developer check: `--diagnose-turn-off microphone|camera <output-file>` presses Zoom's turn-off control once
 // and writes the result. It only ever turns a device off.
+if let index = CommandLine.arguments.firstIndex(of: "--export-hires"),
+   CommandLine.arguments.indices.contains(index + 1) {
+    _ = NSApplication.shared
+    do {
+        try exportHighResolution(to: CommandLine.arguments[index + 1])
+        exit(EXIT_SUCCESS)
+    } catch {
+        FileHandle.standardError.write(Data("\(error)\n".utf8))
+        exit(EXIT_FAILURE)
+    }
+}
+
 if let index = CommandLine.arguments.firstIndex(of: "--diagnose-feedback"),
    CommandLine.arguments.indices.contains(index + 2) {
     // Developer check: sends one feedback row through the same path as the app and
