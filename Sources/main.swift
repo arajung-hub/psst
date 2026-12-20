@@ -74,7 +74,7 @@ enum VisualStyle: String, Equatable {
 
     var panelSize: NSSize {
         switch self {
-        case .basic: return NSSize(width: 204, height: 50)
+        case .basic: return NSSize(width: basicCapsuleWidth(), height: 50)
         case .animal: return NSSize(width: 132, height: 88)
         }
     }
@@ -106,7 +106,7 @@ enum BasicVariant: String, CaseIterable {
 
     var panelSize: NSSize {
         switch self {
-        case .capsule: return NSSize(width: 204, height: 50)
+        case .capsule: return NSSize(width: basicCapsuleWidth(), height: 50)
         case .dualTiles: return NSSize(width: 162, height: 66)
         case .iconBar: return NSSize(width: 112, height: 46)
         case .statusRing: return NSSize(width: 86, height: 86)
@@ -612,6 +612,22 @@ private func drawBasicOffSymbol(named name: String, in rect: NSRect, background:
     slash.lineCapStyle = .round
     iconColor.setStroke()
     slash.stroke()
+}
+
+/// The capsule is as wide as its longest state needs in the current language, and the
+/// same width in every state so the window never jumps. It used to be a fixed 204pt,
+/// which left a wide empty gap in "모두 꺼짐" (12/20 feedback: too long and awkward).
+func basicCapsuleWidth() -> CGFloat {
+    func width(_ text: String) -> CGFloat {
+        NSAttributedString(string: text, attributes: [
+            .font: NSFont.systemFont(ofSize: 13, weight: .bold),
+        ]).size().width
+    }
+    let quiet = 64 + 12 + width(L("모두 꺼짐")) + 12 + 8 + 14
+    let deviceOn = [L("마이크 켜짐"), L("카메라 켜짐")].map { 45 + width($0) + 12 + 30 }.max() ?? 0
+    let permission = 45 + width(L("권한 필요")) + 16
+    let live: CGFloat = 143
+    return ceil(max(quiet, deviceOn, permission, live)) + 6
 }
 
 private func drawBasicCapsule(kind: IndicatorKind, in bounds: NSRect, pulse: CGFloat) {
