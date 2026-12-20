@@ -44,7 +44,7 @@ final class AnonymousAnalytics {
 
     private init() {
         let arguments = CommandLine.arguments
-        isSuppressed = arguments.contains("--export-previews")
+        isSuppressed = arguments.contains("--export-previews") || arguments.contains("--diagnose-stats-switch")
 
         let baseURL = (Bundle.main.object(forInfoDictionaryKey: "OACSupabaseURL") as? String)?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

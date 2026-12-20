@@ -2619,8 +2619,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let index = arguments.firstIndex(of: "--diagnose-stats-switch"),
            arguments.indices.contains(index + 1) {
             let folder = URL(fileURLWithPath: arguments[index + 1])
+            let choosesSend = arguments.indices.contains(index + 2) && arguments[index + 2] == "send"
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                self?.diagnoseStatsSwitch(into: folder)
+                self?.diagnoseStatsSwitch(into: folder, choosesSend: choosesSend)
             }
         }
 
@@ -2632,8 +2633,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Turns the stats switch off and on with real clicks, captures whatever window appears,
-    /// answers it with "보내지 않기", then puts the person's stats choice back as it was.
-    private func diagnoseStatsSwitch(into folder: URL) {
+    /// presses "보내지 않기" (or "통계 보내기" with `send`), then puts the person's stats choice
+    /// back as it was. Nothing is sent while this runs (see AnonymousAnalytics.isSuppressed).
+    private func diagnoseStatsSwitch(into folder: URL, choosesSend: Bool) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let originalConsent = analytics.consent
         var log: [String] = ["consent before: \(String(describing: originalConsent))"]
@@ -2653,14 +2655,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     try? renderView(frame, to: folder.appendingPathComponent("stats-switch-window.png"), scale: 2)
                 }
             }
-            NSApp.stopModal(withCode: .cancel)
+            let pressed = (NSApp.modalWindow?.contentView?.subviews ?? [])
+                .compactMap { $0 as? NSButton }
+                .first { $0.tag == (choosesSend ? 1 : 0) }
+            if let pressed {
+                seen += ", pressed \(pressed.title)"
+                pressed.performClick(nil)
+            } else {
+                NSApp.stopModal(withCode: .cancel)
+            }
         }
         RunLoop.main.add(probe, forMode: .modalPanel)
         RunLoop.main.add(probe, forMode: .default)
         picker.clickAnalyticsSwitch()
         log.append("click on: \(seen)")
-        log.append("after choosing 보내지 않기: switch \(pickerController?.analyticsSwitchIsOn ?? false), consent \(String(describing: analytics.consent))")
-        if let originalConsent { analytics.setConsent(originalConsent) }
+        log.append("after choosing: switch \(pickerController?.analyticsSwitchIsOn ?? false), consent \(String(describing: analytics.consent))")
+        if let originalConsent { analytics.setConsent(originalConsent) } else { UserDefaults.standard.removeObject(forKey: "analytics.consent") }
         log.append("consent restored: \(String(describing: analytics.consent))")
         try? log.joined(separator: "\n").write(to: folder.appendingPathComponent("result.txt"), atomically: true, encoding: .utf8)
         NSApp.terminate(nil)
@@ -2681,7 +2691,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.image?.accessibilityDescription = "Psst, \(selectedCharacter.displayName), \(currentKind.displayName)"
         }
         let statusDescription = currentObservation == .noMeeting ? L("Zoom 회의 없음") : "Zoom, \(currentKind.displayName)"
-        button.toolTip = "Psst, \(visualStyle == .basic ? basicVariant.displayName : selectedCharacter.displayName), \(statusDescription)"
+        button.toolTip = "Psst, \(visualStyle == .basic ? basicVariant.displayName : selectedCharacter.displayName), \(statusDescription)\n" + L("누르면 모양 고르기와 설정 창이 열려요")
     }
 
     private func refreshPicker() {
@@ -2851,8 +2861,8 @@ private final class WelcomePanel: NSObject {
         self.init(
             title: L("Psst는 메뉴바에 있어요"),
             paragraphs: [
-                L("Zoom 상태를 읽으려면 시스템 설정의 개인정보 보호 및 보안, 손쉬운 사용에서 Psst를 켜 주세요."),
-                L("익명 통계는 앱을 고치는 데 쓰고, 앱을 켠 것과 고른 모양만 보내요. 설정 창에서 언제든 끌 수 있어요."),
+                L("Psst가 Zoom의 마이크와 카메라 상태를 읽으려면 손쉬운 사용 권한이 필요해요. 시스템 설정의 개인정보 보호 및 보안에서 손쉬운 사용을 열고, 목록에서 Psst를 켜 주세요."),
+                L("익명 통계를 켜 두면 Psst는 앱을 열 때와 표시 모양을 바꿀 때 짧은 기록을 하나씩 보내요. 이 기록에는 앱 버전, 사용자가 고른 표시 모양, 이 Mac을 구분하는 무작위 번호만 담기고, 사용자의 이름과 Zoom 회의 내용은 담기지 않아요. 익명 통계는 설정 창 아래쪽의 익명 통계 스위치로 언제든 끌 수 있어요."),
             ],
             confirm: L("통계 보내고 시작하기"),
             cancel: L("보내지 않고 시작하기")
@@ -2864,8 +2874,9 @@ private final class WelcomePanel: NSObject {
         WelcomePanel(
             title: L("익명 통계를 보낼까요?"),
             paragraphs: [
-                L("앱을 켠 것과 고른 모양만 보내요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 보내지 않아요."),
-                L("보낸 통계는 앱을 고치는 데만 써요. 설정 창의 익명 통계에서 언제든 끌 수 있어요."),
+                L("익명 통계를 켜 두면 Psst는 앱을 열 때와 표시 모양을 바꿀 때 짧은 기록을 하나씩 보내요. Psst를 만드는 사람은 이 기록으로 어떤 표시 모양이 많이 쓰이는지 보고, 다음 버전을 만들 때 참고해요."),
+                L("이 기록에는 앱 버전, 사용자가 고른 표시 모양, 이 Mac을 구분하는 무작위 번호만 담겨요. 사용자의 이름, 이메일, Zoom 회의 내용, 마이크와 카메라 상태는 기록에 담기지 않아서, 누가 기록을 보냈는지는 알 수 없어요."),
+                L("익명 통계를 보내고 싶지 않으면 설정 창 아래쪽의 익명 통계 스위치를 끄면 돼요."),
             ],
             confirm: L("통계 보내기"),
             cancel: L("보내지 않기")
@@ -2887,7 +2898,10 @@ private final class WelcomePanel: NSObject {
         body.font = .systemFont(ofSize: 13)
         body.isSelectable = false
         body.preferredMaxLayoutWidth = textWidth
-        let bodyHeight = ceil(body.fittingSize.height)
+        // fittingSize came out one line short for three paragraphs (12/21), so measure the
+        // text at the exact width the label wraps at.
+        let bodyHeight = ceil(body.cell?.cellSize(
+            forBounds: NSRect(x: 0, y: 0, width: textWidth, height: 10_000)).height ?? body.fittingSize.height)
         body.frame = NSRect(x: textX, y: 76, width: textWidth, height: bodyHeight)
 
         func choice(_ text: String, sendsStats: Bool) -> NSButton {
@@ -2907,7 +2921,13 @@ private final class WelcomePanel: NSObject {
         let width = max(520, textX + skip.frame.width + 8 + send.frame.width + 16)
         let buttonsY = max(84, 76 + bodyHeight) + 16
         send.frame.origin = NSPoint(x: width - 16 - send.frame.width, y: buttonsY)
-        skip.frame.origin = NSPoint(x: send.frame.minX - 8 - skip.frame.width, y: buttonsY)
+        // Space the buttons by what is drawn, not by their frames: a push button's frame has
+        // clear margins around the bezel, so an 8pt frame gap looked like 20pt (12/21).
+        let sendDrawn = send.alignmentRect(forFrame: send.frame)
+        var skipDrawn = skip.alignmentRect(forFrame: skip.frame)
+        skipDrawn.origin.x = sendDrawn.minX - 10 - skipDrawn.width
+        skipDrawn.origin.y = sendDrawn.origin.y
+        skip.frame = skip.frame(forAlignmentRect: skipDrawn)
 
         let content = Content(frame: NSRect(x: 0, y: 0, width: width, height: buttonsY + 28 + 16))
         [icon, title, body, skip, send].forEach(content.addSubview)
