@@ -9,11 +9,11 @@
   body { width: 1200px; height: 630px; overflow: hidden; position: relative;
          background: #23252f; color: #fff; font-family: Pretendard, "Apple SD Gothic Neo", sans-serif; }
   .mark { position: absolute; left: 72px; top: 72px; height: 52px; }
-  .copy { position: absolute; left: 72px; bottom: 72px; width: 520px; }
-  h1 { margin: 0; font-size: 64px; line-height: 1.34; font-weight: 800; letter-spacing: -0.03em; }
+  .copy { position: absolute; left: 72px; bottom: 88px; width: 540px; }
+  h1 { margin: 0; font-size: 64px; line-height: 1.34; font-weight: 800; letter-spacing: -0.015em; }
   h1 em { font-style: normal; color: #ff5a68; }
   p { margin: 20px 0 0; font-size: 24px; line-height: 1.5; font-weight: 600; color: #a9aec6; letter-spacing: -0.015em; }
-  small { display: block; margin-top: 28px; font-size: 16px; font-weight: 600; color: #6c7088; letter-spacing: 0; }
+  small { position: absolute; right: 36px; bottom: 28px; font-size: 15px; font-weight: 600; color: #6c7088; letter-spacing: 0; }
 
   .screen { position: absolute; left: 640px; top: 72px; width: 560px; height: 640px;
             border-radius: 22px 0 0 0; background: #2e3142; overflow: hidden; }
@@ -21,9 +21,10 @@
              justify-content: flex-end; padding: 0 30px; font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.85); }
   .menubar .app { display: flex; align-items: center; height: 28px; padding: 0 7px; border-radius: 7px; background: rgba(255,255,255,0.18); }
   .menubar .app img { height: 20px; display: block; }
-  .popover { position: absolute; left: 66px; top: 54px; width: 480px; border-radius: 16px; overflow: hidden;
+  .popover { position: absolute; left: 126px; top: 54px; width: 420px; border-radius: 16px; overflow: hidden;
              border: 1px solid rgba(255,255,255,0.22); }
   .popover img { width: 100%; display: block; }
+  .pet { position: absolute; left: 6px; bottom: 96px; width: 250px; }
   .arrow { position: absolute; left: 417.5px; top: 45px; width: 0; height: 0;
            border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 10px solid #ececec; }
 </style>
@@ -32,8 +33,7 @@
   <img class="mark" src="assets/wordmark-icon.png" alt="psst">
   <div class="copy">
     <h1>쉿,<br><em>마이크</em>가 켜져 있어요</h1>
-    <p>Zoom 할 때 화면에서 바로 알려 주는 무료 Mac 앱</p>
-    <small>© 2026 Ara Jung</small>
+    <p>Zoom 마이크와 카메라가 켜져 있으면<br>바로 알려 주는 무료 Mac 앱</p>
   </div>
   <div class="screen">
     <div class="menubar">
@@ -42,6 +42,8 @@
     </div>
     <div class="arrow"></div>
     <div class="popover"><img src="assets/hires/settings-animal.png" alt=""></div>
+    <img class="pet" src="assets/hires/capybara-microphone-on.png" alt="">
   </div>
+  <small>© 2026 Ara Jung</small>
 </body>
 </html>

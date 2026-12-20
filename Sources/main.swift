@@ -2781,9 +2781,12 @@ private func exportHighResolution(to destination: String) throws {
     for style in [VisualStyle.animal, .basic] {
         let picker = CharacterPickerViewController(
             character: .defaultCharacter, style: style, basicVariant: .capsule,
-            kind: .quiet, observation: .noMeeting
+            kind: .microphone,
+            observation: .state(DeviceState(microphoneOn: true, cameraOn: false, meetingActive: true))
         )
         picker.view.appearance = NSAppearance(named: .aqua)
+        picker.analyticsEnabled = true
+        picker.updateControls(DeviceControlState(microphoneOn: true, cameraOn: false))
         NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
             try? renderView(picker.view, to: root.appendingPathComponent("settings-\(style.rawValue).png"), scale: 3)
         }
