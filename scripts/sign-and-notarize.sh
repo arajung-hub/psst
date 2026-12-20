@@ -4,7 +4,7 @@ set -euo pipefail
 # Prepare a separate release copy. Never alter the running or installed app.
 # Authentication is read from a user-created Keychain profile, never from files.
 project_dir="${0:A:h:h}"
-app_dir="$project_dir/build/On Air Companion.app"
+app_dir="$project_dir/build/Psst.app"
 release_dir="$project_dir/../releases"
 identity="${OAC_SIGNING_IDENTITY:-}"
 profile="${OAC_NOTARY_PROFILE:-}"
@@ -45,7 +45,7 @@ print -r -- "$valid_identities" | grep -F -- "\"$identity\"" >/dev/null || die "
 codesign --verify --deep --strict "$app_dir"
 app_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app_dir/Contents/Info.plist")"
 [[ "$app_version" == <->.<->.<-> ]] || die "Unexpected version format."
-final_dmg="$release_dir/On-Air-Companion-$app_version-notarized-macOS.dmg"
+final_dmg="$release_dir/Psst-$app_version-notarized-macOS.dmg"
 [[ ! -e "$final_dmg" ]] || die "Release already exists; choose a new version instead of overwriting it."
 
 print "Local prerequisites available. Credentials are validated by Apple on submission."
@@ -63,11 +63,11 @@ TRAPZERR() {
   print -u2 "Reuse an existing submission ID after a timeout; do not submit the same archive again."
 }
 
-signed_app="$work_dir/On Air Companion.app"
+signed_app="$work_dir/Psst.app"
 ditto "$app_dir" "$signed_app"
 codesign --force --options runtime --timestamp --sign "$identity" "$signed_app"
 codesign --verify --deep --strict --verbose=2 "$signed_app"
-"$signed_app/Contents/MacOS/OnAirCompanion" --self-test
+"$signed_app/Contents/MacOS/Psst" --self-test
 
 submit_and_wait() {
   local payload="$1"
@@ -106,11 +106,11 @@ fi
 
 dmg_root="$work_dir/dmg-root"
 mkdir -p "$dmg_root"
-ditto "$signed_app" "$dmg_root/On Air Companion.app"
+ditto "$signed_app" "$dmg_root/Psst.app"
 ln -s /Applications "$dmg_root/Applications"
 cp "$project_dir/Resources/Install-Guide.txt" "$dmg_root/먼저 읽어 주세요.txt"
-candidate_dmg="$work_dir/On-Air-Companion-$app_version-macOS.dmg"
-hdiutil create -volname "On Air Companion" -srcfolder "$dmg_root" -format UDZO "$candidate_dmg"
+candidate_dmg="$work_dir/Psst-$app_version-macOS.dmg"
+hdiutil create -volname "Psst" -srcfolder "$dmg_root" -format UDZO "$candidate_dmg"
 codesign --timestamp --sign "$identity" "$candidate_dmg"
 submit_and_wait "$candidate_dmg" "$work_dir/dmg-submission.json"
 xcrun stapler staple "$candidate_dmg"

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 project_dir="${0:A:h:h}"
-app_dir="$project_dir/build/On Air Companion.app"
+app_dir="$project_dir/build/Psst.app"
 contents_dir="$app_dir/Contents"
 macos_dir="$contents_dir/MacOS"
 module_cache_dir="$project_dir/build/ModuleCache"
@@ -39,11 +39,15 @@ swiftc \
   -framework QuartzCore \
   -module-cache-path "$module_cache_dir" \
   "$project_dir"/Sources/*.swift \
-  -o "$macos_dir/OnAirCompanion"
+  -o "$macos_dir/Psst"
 
 cp "$project_dir/Resources/Info.plist" "$contents_dir/Info.plist"
 mkdir -p "$contents_dir/Resources"
 cp "$icon_path" "$contents_dir/Resources/AppIcon.icns"
+for lproj in "$project_dir"/Resources/*.lproj; do
+  rm -rf "$contents_dir/Resources/${lproj:t}"
+  cp -R "$lproj" "$contents_dir/Resources/"
+done
 characters_dir="$contents_dir/Resources/Characters"
 rm -rf "$characters_dir"
 mkdir -p "$characters_dir"

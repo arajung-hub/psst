@@ -1,4 +1,4 @@
-# On Air Companion
+# Psst
 
 Zoom 회의 중 마이크와 카메라 상태를 기본형 또는 동물형으로 보여 주는 macOS 메뉴바 앱입니다.
 
@@ -13,9 +13,7 @@ Zoom 회의 중 마이크와 카메라 상태를 기본형 또는 동물형으�
 
 최신 베타는 [GitHub Releases](https://github.com/arajung-hub/on-air-companion/releases/latest)에서 받을 수 있습니다.
 
-[Mac용 베타 설치 파일 받기 (DMG)](https://github.com/arajung-hub/on-air-companion/releases/download/v0.4.7-beta/On-Air-Companion-0.4.7-beta-macOS.dmg)
-
-[기존 ZIP 파일 받기](https://github.com/arajung-hub/on-air-companion/releases/download/v0.4.7-beta/on-air-companion-beta-v14.zip)
+[Mac용 설치 파일 받기 (DMG, 0.5.3)](https://github.com/arajung-hub/on-air-companion/releases/download/v0.5.3/Psst-0.5.3-notarized-macOS.dmg)
 
 <p align="center">
   <a href="https://github.com/arajung-hub/on-air-companion/releases/latest">
@@ -25,30 +23,26 @@ Zoom 회의 중 마이크와 카메라 상태를 기본형 또는 동물형으�
 
 Apple Silicon Mac과 macOS 13 이상을 대상으로 만든 수업용 베타입니다. Intel Mac과 Windows는 지원하지 않습니다. 다른 Mac에서의 설치와 사용은 추가 검증 중입니다.
 
-Developer ID 서명과 Apple 공증이 없어서 첫 실행이 차단될 수 있습니다. 경고 없이 바로 실행되는 정식 배포본은 아직 준비하지 못했습니다. 출처를 신뢰하는 사용자만 직접 실행 여부를 결정해 주세요. [첫 실행과 접근성 설정 안내](DISTRIBUTION.md)를 확인한 뒤 설치해 주세요.
+0.5.0부터 Developer ID 서명과 Apple 공증을 받았습니다. 다운로드한 앱이 경고 없이 바로 열립니다. [자세한 설치와 접근성 설정 안내](DISTRIBUTION.md)
 
 ## 설치와 첫 실행
 
-받은 파일이 이 저장소의 배포본인지 확인하고, 앱을 신뢰하는 경우에만 실행을 허용해 주세요.
-
-1. DMG를 열고 `On Air Companion.app`을 `Applications(응용 프로그램)` 폴더로 끌어 옮깁니다. ZIP은 압축을 풀고 앱을 옮깁니다.
-2. 응용 프로그램 폴더의 앱을 실행합니다. ‘Apple이 악성 코드가 없음을 확인할 수 없음’ 경고가 나오면 **완료**를 눌러 닫습니다.
-3. **시스템 설정의 개인정보 보호 및 보안**에서 아래쪽 보안 항목으로 내려가, On Air Companion에 대한 **그래도 열기**를 선택합니다.
-4. 추가 확인창에서 **열기**를 선택합니다. 필요한 경우 Mac 암호나 Touch ID로 직접 승인합니다.
-5. 개인정보 보호 및 보안의 **손쉬운 사용(접근성)** 항목에서 On Air Companion 스위치를 켭니다. 목록에 없으면 **+** 버튼으로 응용 프로그램 폴더의 앱을 추가합니다.
-6. 앱을 종료했다가 다시 실행합니다. 메뉴바 아이콘을 눌러 기본형 또는 동물형을 선택한 뒤 Zoom 회의에서 상태를 확인합니다.
+1. DMG를 열고 `Psst.app`을 `Applications(응용 프로그램)` 폴더로 끌어 옮깁니다.
+2. 응용 프로그램 폴더의 앱을 실행합니다. 인터넷에서 받은 앱이라는 확인창이 나오면 **열기**를 누릅니다.
+3. 개인정보 보호 및 보안의 **손쉬운 사용(접근성)** 항목에서 Psst 스위치를 켭니다. 목록에 없으면 **+** 버튼으로 응용 프로그램 폴더의 앱을 추가합니다.
+4. 앱을 종료했다가 다시 실행합니다. 메뉴바 아이콘을 눌러 기본형 또는 동물형을 선택한 뒤 Zoom 회의에서 상태를 확인합니다.
 
 Dock에 아이콘이 없어도 메뉴바 앱은 실행 중일 수 있습니다. 회의가 없으면 떠 있는 알림창은 숨습니다. 처음 실행했을 때 익명 통계 여부는 원하는 대로 선택할 수 있으며, 동의하지 않아도 상태 감지를 사용할 수 있습니다.
 
-‘컴퓨터를 손상시킴’이나 ‘손상된 앱’ 경고는 무시하지 마세요. 관리되는 Mac에서는 관리자 정책 때문에 실행을 허용할 수 없을 수 있습니다. [Apple 공식 실행 안내](https://support.apple.com/ko-kr/102445)
+On Air Companion 0.4.7 이하를 쓰던 경우에는 예전 앱을 종료하고 지운 뒤, 접근성 목록에서 Psst을 새로 켜 주세요. 이름과 서명이 바뀌어 권한을 다시 받아야 합니다.
 
 권한을 켰는데도 ‘권한 필요’가 표시되면 [자세한 설치 안내](DISTRIBUTION.md#접근성-권한)를 확인해 주세요. 예전 복사본을 함께 실행하지 말고 응용 프로그램 폴더의 설치본만 사용해 주세요.
 
 ## 발표자료
 
-[최신 발표 PPT](https://github.com/arajung-hub/on-air-companion/releases/download/v0.4.7-beta/On-Air-Companion-story-v5.pptx)
+[최신 발표 PPT](https://github.com/arajung-hub/on-air-companion/releases/download/v0.4.7-beta/Psst-story-v5.pptx)
 
-[웹 발표자료 ZIP](https://github.com/arajung-hub/on-air-companion/releases/download/v0.4.7-beta/On-Air-Companion-web-v5.zip)
+[웹 발표자료 ZIP](https://github.com/arajung-hub/on-air-companion/releases/download/v0.4.7-beta/Psst-web-v5.zip)
 
 ## 익명 사용 통계
 
@@ -82,7 +76,7 @@ Zoom 회의에서 마이크가 켜진 사실을 놓치고 개인 대화를 했�
 
 ## 앱 아이콘
 
-앱 번들에 여러 해상도를 포함한 macOS 아이콘을 추가했습니다. Finder와 시스템 설정의 접근성 권한 목록에서 On Air Companion 아이콘을 확인할 수 있습니다.
+앱 번들에 여러 해상도를 포함한 macOS 아이콘을 추가했습니다. Finder와 시스템 설정의 접근성 권한 목록에서 Psst 아이콘을 확인할 수 있습니다.
 
 ## 감지 방식
 

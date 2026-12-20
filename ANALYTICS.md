@@ -1,6 +1,6 @@
 # 익명 사용 통계
 
-On Air Companion은 사용자가 동의한 경우에만 다음 네 가지 이벤트를 Supabase로 전송합니다.
+Psst은 사용자가 동의한 경우에만 다음 네 가지 이벤트를 Supabase로 전송합니다.
 
 1. `app_open`: 앱 실행
 2. `style_selected`: 기본형 또는 동물형 선택

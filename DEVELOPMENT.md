@@ -8,7 +8,7 @@
 ./scripts/build-app.sh
 ```
 
-생성된 앱은 `build/On Air Companion.app`에 저장됩니다.
+생성된 앱은 `build/Psst.app`에 저장됩니다.
 
 ## 화면 이미지 생성
 
@@ -17,7 +17,7 @@ README나 발표 자료에 사용할 PNG가 필요할 때만 실행하는 개발
 먼저 앱을 빌드한 뒤 저장소 루트에서 실행합니다.
 
 ```bash
-"./build/On Air Companion.app/Contents/MacOS/OnAirCompanion" --export-previews ./preview
+"./build/Psst.app/Contents/MacOS/Psst" --export-previews ./preview
 ```
 
 앱 내부에서 지정한 예시 상태를 이미지로 렌더링하고 종료합니다. 기본형 네 가지의 상태별 이미지, 기본형과 동물형 선택 화면, 회의 없음과 권한 필요 안내 화면, 메뉴바 아이콘, 동물별 상태 이미지를 `preview` 폴더에 저장합니다. 같은 이름의 기존 이미지가 있으면 덮어씁니다.

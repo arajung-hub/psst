@@ -2,6 +2,8 @@ import AppKit
 import ApplicationServices
 import QuartzCore
 
+func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+
 struct DeviceState: Equatable {
     let microphoneOn: Bool
     let cameraOn: Bool
@@ -60,8 +62,8 @@ enum VisualStyle: String, Equatable {
 
     var displayName: String {
         switch self {
-        case .basic: return "기본형"
-        case .animal: return "동물형"
+        case .basic: return L("기본형")
+        case .animal: return L("동물형")
         }
     }
 
@@ -81,19 +83,19 @@ enum BasicVariant: String, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .capsule: return "상태 캡슐"
-        case .dualTiles: return "듀얼 타일"
-        case .iconBar: return "아이콘 바"
-        case .statusRing: return "상태 링"
+        case .capsule: return L("상태 캡슐")
+        case .dualTiles: return L("듀얼 타일")
+        case .iconBar: return L("아이콘 바")
+        case .statusRing: return L("상태 링")
         }
     }
 
     var detail: String {
         switch self {
-        case .capsule: return "상태를 문구로 또렷하게"
-        case .dualTiles: return "마이크와 카메라를 따로"
-        case .iconBar: return "작은 공간에 아이콘만"
-        case .statusRing: return "둥근 링으로 가볍게"
+        case .capsule: return L("상태를 문구로 또렷하게")
+        case .dualTiles: return L("마이크와 카메라를 따로")
+        case .iconBar: return L("작은 공간에 아이콘만")
+        case .statusRing: return L("둥근 링으로 가볍게")
         }
     }
 
@@ -113,11 +115,11 @@ extension IndicatorKind {
 
     var displayName: String {
         switch self {
-        case .quiet: return "모두 꺼짐"
-        case .microphone: return "마이크만 켜짐"
-        case .camera: return "카메라만 켜짐"
-        case .live: return "둘 다 켜짐"
-        case .permissionNeeded: return "접근성 권한 필요"
+        case .quiet: return L("모두 꺼짐")
+        case .microphone: return L("마이크만 켜짐")
+        case .camera: return L("카메라만 켜짐")
+        case .live: return L("둘 다 켜짐")
+        case .permissionNeeded: return L("접근성 권한 필요")
         }
     }
 }
@@ -129,18 +131,18 @@ struct CharacterProfile: Hashable {
     let scale: CGFloat
 
     static let all: [CharacterProfile] = [
-        CharacterProfile(id: "capybara", displayName: "카피바라", assetName: "capybara", scale: 0.96),
-        CharacterProfile(id: "hamster", displayName: "햄스터", assetName: "hamster", scale: 0.96),
-        CharacterProfile(id: "maltese", displayName: "말티즈", assetName: "maltese", scale: 1.04),
-        CharacterProfile(id: "teal-dragon", displayName: "청록 용공룡", assetName: "teal-dragon", scale: 1.01),
-        CharacterProfile(id: "siamese-cat", displayName: "샴고양이", assetName: "siamese-cat", scale: 1.00),
-        CharacterProfile(id: "fox", displayName: "여우", assetName: "fox", scale: 0.98),
-        CharacterProfile(id: "lop-rabbit", displayName: "롭이어 토끼", assetName: "lop-rabbit", scale: 1.02),
-        CharacterProfile(id: "duck", displayName: "오리", assetName: "duck", scale: 1.03),
-        CharacterProfile(id: "axolotl", displayName: "아홀로틀", assetName: "axolotl", scale: 0.97),
-        CharacterProfile(id: "penguin", displayName: "펭귄", assetName: "penguin", scale: 1.02),
-        CharacterProfile(id: "turtle", displayName: "거북이", assetName: "turtle", scale: 0.96),
-        CharacterProfile(id: "seal", displayName: "물범", assetName: "seal", scale: 0.97),
+        CharacterProfile(id: "capybara", displayName: L("카피바라"), assetName: "capybara", scale: 0.96),
+        CharacterProfile(id: "hamster", displayName: L("햄스터"), assetName: "hamster", scale: 0.96),
+        CharacterProfile(id: "maltese", displayName: L("말티즈"), assetName: "maltese", scale: 1.04),
+        CharacterProfile(id: "teal-dragon", displayName: L("청록 용공룡"), assetName: "teal-dragon", scale: 1.01),
+        CharacterProfile(id: "siamese-cat", displayName: L("샴고양이"), assetName: "siamese-cat", scale: 1.00),
+        CharacterProfile(id: "fox", displayName: L("여우"), assetName: "fox", scale: 0.98),
+        CharacterProfile(id: "lop-rabbit", displayName: L("롭이어 토끼"), assetName: "lop-rabbit", scale: 1.02),
+        CharacterProfile(id: "duck", displayName: L("오리"), assetName: "duck", scale: 1.03),
+        CharacterProfile(id: "axolotl", displayName: L("아홀로틀"), assetName: "axolotl", scale: 0.97),
+        CharacterProfile(id: "penguin", displayName: L("펭귄"), assetName: "penguin", scale: 1.02),
+        CharacterProfile(id: "turtle", displayName: L("거북이"), assetName: "turtle", scale: 0.96),
+        CharacterProfile(id: "seal", displayName: L("물범"), assetName: "seal", scale: 0.97),
     ]
 
     static var defaultCharacter: CharacterProfile { all[0] }
@@ -176,6 +178,43 @@ private func loadCharacterImage(
         return nil
     }
     return NSImage(contentsOf: url)
+}
+
+private var trimmedCharacterCache: [String: CGImage] = [:]
+
+/// Menu bar icons are tiny, so the transparent margin around each drawing is cut away first.
+private func trimmedCharacterImage(
+    _ character: CharacterProfile,
+    useActiveExpression: Bool
+) -> CGImage? {
+    let key = "\(character.assetName)-\(useActiveExpression)"
+    if let cached = trimmedCharacterCache[key] { return cached }
+    guard let image = loadCharacterImage(character, useActiveExpression: useActiveExpression),
+          let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+    let width = source.width
+    let height = source.height
+    guard let context = CGContext(
+        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else { return source }
+    context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
+    guard let data = context.data else { return source }
+    let pixels = data.bindMemory(to: UInt8.self, capacity: width * height * 4)
+    var minX = width, minY = height, maxX = -1, maxY = -1
+    for y in 0..<height {
+        for x in 0..<width where pixels[(y * width + x) * 4 + 3] > 40 {
+            if x < minX { minX = x }
+            if x > maxX { maxX = x }
+            if y < minY { minY = y }
+            if y > maxY { maxY = y }
+        }
+    }
+    guard maxX >= minX, maxY >= minY,
+          let cropped = context.makeImage()?.cropping(
+              to: CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+          ) else { return source }
+    trimmedCharacterCache[key] = cropped
+    return cropped
 }
 
 private func aspectFit(imageSize: NSSize, in rect: NSRect) -> NSRect {
@@ -606,16 +645,25 @@ private func drawBasicCapsule(kind: IndicatorKind, in bounds: NSRect, pulse: CGF
     case .quiet:
         drawBasicOffSymbol(named: "mic.fill", in: iconRect(outerRect.minX + 14), background: background)
         drawBasicOffSymbol(named: "video.fill", in: iconRect(outerRect.minX + 43), background: background)
+        // The green dot sits as far from the right edge as the mic icon sits from the left,
+        // and the label is centered in the space between the camera icon and the dot.
+        let dotX = outerRect.maxX - 14 - 8
+        let quietLabel = L("모두 꺼짐")
+        let labelWidth = NSAttributedString(string: quietLabel, attributes: [
+            .font: NSFont.systemFont(ofSize: 13, weight: .bold),
+        ]).size().width
+        let gapStart = outerRect.minX + 43 + 21
+        let labelX = max(gapStart + 4, gapStart + (dotX - gapStart - labelWidth) / 2)
         drawBasicText(
-            "모두 꺼짐",
-            at: NSPoint(x: outerRect.minX + 74, y: outerRect.midY - 9),
+            quietLabel,
+            at: NSPoint(x: labelX, y: outerRect.midY - 9),
             size: 13,
             weight: .bold,
             color: NSColor.white.withAlphaComponent(0.78)
         )
         NSColor(hex: 0x63c99b).setFill()
         NSBezierPath(
-            ovalIn: NSRect(x: outerRect.maxX - 18, y: outerRect.midY - 4, width: 8, height: 8)
+            ovalIn: NSRect(x: dotX, y: outerRect.midY - 4, width: 8, height: 8)
         ).fill()
 
     case .microphone, .camera, .permissionNeeded:
@@ -624,13 +672,13 @@ private func drawBasicCapsule(kind: IndicatorKind, in bounds: NSRect, pulse: CGF
         switch kind {
         case .microphone:
             symbol = "mic.fill"
-            label = "마이크 켜짐"
+            label = L("마이크 켜짐")
         case .camera:
             symbol = "video.fill"
-            label = "카메라 켜짐"
+            label = L("카메라 켜짐")
         default:
             symbol = "exclamationmark.triangle.fill"
-            label = "권한 필요"
+            label = L("권한 필요")
         }
         drawBasicSymbol(
             named: symbol,
@@ -749,7 +797,7 @@ private func drawBasicIndicator(
                 drawDeviceSymbol(microphone: microphone, on: on, in: icon, color: .white, background: background)
             }
             drawCenteredText(
-                permission ? "권한 필요" : "\(microphone ? "마이크" : "카메라") \(on ? "켬" : "끔")",
+                permission ? L("권한 필요") : L(microphone ? (on ? "마이크 켬" : "마이크 끔") : (on ? "카메라 켬" : "카메라 끔")),
                 in: NSRect(x: tile.minX, y: tile.minY + 36, width: tile.width, height: 16),
                 size: 10, weight: .semibold, color: .white.withAlphaComponent(on || permission ? 1 : 0.7)
             )
@@ -1187,6 +1235,9 @@ final class ZoomStatusMonitor {
                     "ask to unmute",
                     "모두 음소거",
                     "참가자",
+                    "全員",
+                    "参加者",
+                    "ミュート解除を求める",
                 ]
                 return !excluded.contains(where: label.contains)
             }
@@ -1205,6 +1256,8 @@ final class ZoomStatusMonitor {
             "오디오 음소거 해제",
             "join audio",
             "오디오 참가",
+            "ミュート解除",
+            "オーディオに参加",
         ]
         let micOnPatterns = [
             "mute my audio",
@@ -1212,18 +1265,21 @@ final class ZoomStatusMonitor {
             "mute microphone",
             "마이크 음소거",
             "오디오 음소거",
+            "ミュート",
         ]
         let cameraOffPatterns = [
             "start video",
             "turn on video",
             "비디오 시작",
             "카메라 켜기",
+            "ビデオの開始",
         ]
         let cameraOnPatterns = [
             "stop video",
             "turn off video",
             "비디오 중지",
             "카메라 끄기",
+            "ビデオの停止",
         ]
 
         func microphoneState(_ source: [String]) -> Bool? {
@@ -1269,36 +1325,38 @@ private func makeCharacterIcon(
     character: CharacterProfile,
     kind: IndicatorKind,
     phase: CGFloat = 0,
-    size: NSSize = NSSize(width: 32, height: 20)
+    size fixedSize: NSSize? = nil
 ) -> NSImage {
+    let useActive = kind == .microphone || kind == .camera || kind == .live
+    let trimmed = trimmedCharacterImage(character, useActiveExpression: useActive)
+    // The icon hugs the animal. Room on the right is added only while a dot, bars or badge is shown.
+    let size: NSSize = fixedSize ?? {
+        let animalHeight: CGFloat = 20
+        var animalWidth: CGFloat = 26
+        if let trimmed, trimmed.height > 0 {
+            animalWidth = min(30, (animalHeight * CGFloat(trimmed.width) / CGFloat(trimmed.height)).rounded(.up))
+        }
+        return NSSize(width: animalWidth + (kind == .quiet ? 0 : 9), height: 22)
+    }()
     let result = NSImage(size: size, flipped: false) { rect in
         NSGraphicsContext.saveGraphicsState()
         let motionAmount: CGFloat = kind == .permissionNeeded ? 0 : 1
         let offsetX = sin(phase * 0.58 + 0.7) * 0.35 * motionAmount
         let offsetY = sin(phase * 0.92) * 0.8 * motionAmount
         let useActiveExpression = kind == .microphone || kind == .camera || kind == .live
-        if let image = loadCharacterImage(
-            character,
-            useActiveExpression: useActiveExpression
-        ) {
+        if let image = trimmedCharacterImage(character, useActiveExpression: useActiveExpression) {
+            // The right 9 points stay free for the camera dot and microphone bars.
             let imageRect = aspectFit(
-                imageSize: image.size,
+                imageSize: NSSize(width: image.width, height: image.height),
                 in: NSRect(
                     x: rect.minX + offsetX,
-                    y: rect.minY + 0.5 + offsetY,
-                    width: 23,
-                    height: 17
+                    y: rect.minY + 1 + offsetY,
+                    width: rect.width - (kind == .quiet ? 0 : 9),
+                    height: rect.height - 2
                 )
             )
-            NSGraphicsContext.current?.imageInterpolation = .high
-            image.draw(
-                in: imageRect,
-                from: .zero,
-                operation: .sourceOver,
-                fraction: 1,
-                respectFlipped: false,
-                hints: [.interpolation: NSImageInterpolation.high]
-            )
+            NSGraphicsContext.current?.cgContext.interpolationQuality = .high
+            NSGraphicsContext.current?.cgContext.draw(image, in: imageRect)
         }
 
         if kind == .camera || kind == .live {
@@ -1615,24 +1673,24 @@ private final class StatusBadgeView: NSView {
         let presentation: (String, NSColor)
         switch kind {
         case .quiet:
-            presentation = ("모두 꺼짐", NSColor(hex: 0x7e8792))
+            presentation = (L("모두 꺼짐"), NSColor(hex: 0x7e8792))
         case .microphone:
-            presentation = ("마이크 켜짐", NSColor(hex: 0xff6f61))
+            presentation = (L("마이크 켜짐"), NSColor(hex: 0xff6f61))
         case .camera:
-            presentation = ("카메라 켜짐", NSColor(hex: 0x6956e8))
+            presentation = (L("카메라 켜짐"), NSColor(hex: 0x6956e8))
         case .live:
-            presentation = ("마이크와 카메라 켜짐", NSColor(hex: 0xf04444))
+            presentation = (L("마이크와 카메라 켜짐"), NSColor(hex: 0xf04444))
         case .permissionNeeded:
-            presentation = ("접근성 권한 필요", NSColor(hex: 0xe5992b))
+            presentation = (L("접근성 권한 필요"), NSColor(hex: 0xe5992b))
         }
 
         switch observation {
         case .noMeeting:
-            textLabel.stringValue = "Zoom 회의 없음"
+            textLabel.stringValue = L("Zoom 회의 없음")
         case .permissionNeeded:
-            textLabel.stringValue = "접근성 권한 필요"
+            textLabel.stringValue = L("접근성 권한 필요")
         case .state:
-            textLabel.stringValue = "Zoom · \(presentation.0)"
+            textLabel.stringValue = "Zoom, \(presentation.0)"
         }
         textLabel.textColor = presentation.1
         dotView.layer?.backgroundColor = presentation.1.cgColor
@@ -1656,7 +1714,7 @@ private final class CharacterPickerViewController: NSViewController {
     private var choiceButtons: [CharacterChoiceButton] = []
     private var basicButtons: [BasicChoiceButton] = []
     private let statusBadge = StatusBadgeView()
-    private let styleControl = NSSegmentedControl(labels: ["기본형  4종", "동물형  12종"], trackingMode: .selectOne, target: nil, action: nil)
+    private let styleControl = NSSegmentedControl(labels: [L("기본형  4종"), L("동물형  12종")], trackingMode: .selectOne, target: nil, action: nil)
     private let visualContainer = NSView()
     private let animalRows = NSStackView()
     private let basicRows = NSStackView()
@@ -1669,7 +1727,7 @@ private final class CharacterPickerViewController: NSViewController {
         currentKind = kind
         self.observation = observation
         super.init(nibName: nil, bundle: nil)
-        preferredContentSize = NSSize(width: 540, height: 458)
+        preferredContentSize = NSSize(width: 540, height: 452)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -1680,9 +1738,9 @@ private final class CharacterPickerViewController: NSViewController {
         root.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
         view = root
 
-        let title = NSTextField(labelWithString: "On Air Companion")
+        let title = NSTextField(labelWithString: "Psst")
         title.font = .systemFont(ofSize: 17, weight: .bold)
-        let subtitle = NSTextField(labelWithString: "화면에 떠 있는 표시기의 모양을 골라요")
+        let subtitle = NSTextField(labelWithString: L("화면에 떠 있는 표시기의 모양을 골라요"))
         subtitle.font = .systemFont(ofSize: 11)
         subtitle.textColor = .secondaryLabelColor
         let heading = NSStackView(views: [title, subtitle])
@@ -1750,13 +1808,13 @@ private final class CharacterPickerViewController: NSViewController {
         modeHelp.translatesAutoresizingMaskIntoConstraints = false
         modeHelp.heightAnchor.constraint(equalToConstant: 32).isActive = true
 
-        let settingsButton = NSButton(title: "접근성 설정", target: self, action: #selector(openAccessibility))
+        let settingsButton = NSButton(title: L("접근성 설정"), target: self, action: #selector(openAccessibility))
         settingsButton.bezelStyle = .rounded
         settingsButton.controlSize = .small
-        let analyticsButton = NSButton(title: "통계 설정", target: self, action: #selector(openAnalyticsSettings))
+        let analyticsButton = NSButton(title: L("통계 설정"), target: self, action: #selector(openAnalyticsSettings))
         analyticsButton.bezelStyle = .rounded
         analyticsButton.controlSize = .small
-        let quitButton = NSButton(title: "종료", target: self, action: #selector(quitApplication))
+        let quitButton = NSButton(title: L("종료"), target: self, action: #selector(quitApplication))
         quitButton.bezelStyle = .rounded
         quitButton.controlSize = .small
         let credit = NSTextField(labelWithString: "© 2026 Ara Jung")
@@ -1778,7 +1836,7 @@ private final class CharacterPickerViewController: NSViewController {
             content.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 20),
             content.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -20),
             content.topAnchor.constraint(equalTo: root.topAnchor, constant: 18),
-            content.bottomAnchor.constraint(lessThanOrEqualTo: root.bottomAnchor, constant: -16),
+            content.bottomAnchor.constraint(lessThanOrEqualTo: root.bottomAnchor, constant: -12),
         ])
         for child in [header, styleControl, visualContainer, separator, modeHelp, footer] {
             child.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
@@ -1814,7 +1872,7 @@ private final class CharacterPickerViewController: NSViewController {
         for button in basicButtons {
             button.isChosen = button.variant == basicVariant
             button.kind = kind
-            button.setAccessibilityValue(button.isChosen ? "선택됨" : "선택 안 됨")
+            button.setAccessibilityValue(button.isChosen ? L("선택됨") : L("선택 안 됨"))
         }
         styleControl.selectedSegment = style == .basic ? 0 : 1
         basicRows.isHidden = style != .basic
@@ -1823,11 +1881,11 @@ private final class CharacterPickerViewController: NSViewController {
 
         switch observation {
         case .noMeeting:
-            modeHelp.stringValue = "Zoom 회의가 시작되면 표시기가 자동으로 나타나요.\n상태를 읽으려면 접근성 권한을 켜 주세요."
+            modeHelp.stringValue = L("Zoom 회의가 시작되면 표시기가 자동으로 나타나요.\n상태를 읽으려면 접근성 권한을 켜 주세요.")
         case .permissionNeeded:
-            modeHelp.stringValue = "Zoom 상태를 읽으려면 접근성 권한이 필요해요.\n아래의 접근성 설정에서 권한을 켜 주세요."
+            modeHelp.stringValue = L("Zoom 상태를 읽으려면 접근성 권한이 필요해요.\n아래의 접근성 설정에서 권한을 켜 주세요.")
         case .state:
-            modeHelp.stringValue = "현재 Zoom 회의의 마이크와 카메라 상태를 표시하고 있어요.\n이 앱은 두 장치를 직접 켜거나 끄지 않아요."
+            modeHelp.stringValue = L("현재 Zoom 회의의 마이크와 카메라 상태를 표시하고 있어요.\n이 앱은 두 장치를 직접 켜거나 끄지 않아요.")
         }
     }
 
@@ -1878,12 +1936,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func configureStatusItem() {
-        let item = NSStatusBar.system.statusItem(withLength: 44)
-        item.autosaveName = "OnAirCompanion.MenuBar"
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.autosaveName = "Psst.MenuBar"
         item.isVisible = true
         if let button = item.button {
             button.imagePosition = .imageOnly
-            button.toolTip = "On Air Companion"
+            button.toolTip = "Psst"
             button.target = self
             button.action = #selector(togglePicker)
             button.sendAction(on: [.leftMouseUp])
@@ -2012,17 +2070,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let phase = CGFloat(Date().timeIntervalSince(statusAnimationStart))
         if visualStyle == .basic {
             button.image = makeBasicStatusIcon(kind: currentKind, phase: phase)
-            button.image?.accessibilityDescription = "On Air Companion, 기본형, \(currentKind.displayName)"
+            button.image?.accessibilityDescription = "Psst, \(L("기본형")), \(currentKind.displayName)"
         } else {
             button.image = makeCharacterIcon(
                 character: selectedCharacter,
                 kind: currentKind,
                 phase: phase
             )
-            button.image?.accessibilityDescription = "On Air Companion, \(selectedCharacter.displayName), \(currentKind.displayName)"
+            button.image?.accessibilityDescription = "Psst, \(selectedCharacter.displayName), \(currentKind.displayName)"
         }
-        let statusDescription = currentObservation == .noMeeting ? "Zoom 회의 없음" : "Zoom · \(currentKind.displayName)"
-        button.toolTip = "On Air Companion · \(visualStyle == .basic ? basicVariant.displayName : selectedCharacter.displayName) · \(statusDescription)"
+        let statusDescription = currentObservation == .noMeeting ? L("Zoom 회의 없음") : "Zoom, \(currentKind.displayName)"
+        button.toolTip = "Psst, \(visualStyle == .basic ? basicVariant.displayName : selectedCharacter.displayName), \(statusDescription)"
     }
 
     private func refreshPicker() {
@@ -2097,11 +2155,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func presentInitialAnalyticsConsent() {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "익명 사용 통계를 보낼까요?"
-        alert.informativeText = "앱 실행과 선택한 표시 스타일만 수집해요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 수집하지 않아요. 통계 설정에서 언제든 바꿀 수 있어요."
+        alert.messageText = L("익명 사용 통계를 보낼까요?")
+        alert.informativeText = L("앱 실행과 선택한 표시 스타일만 수집해요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 수집하지 않아요. 통계 설정에서 언제든 바꿀 수 있어요.")
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "보내기")
-        alert.addButton(withTitle: "보내지 않기")
+        alert.addButton(withTitle: L("보내기"))
+        alert.addButton(withTitle: L("보내지 않기"))
 
         let enabled = alert.runModal() == .alertFirstButtonReturn
         analytics.setConsent(enabled)
@@ -2111,9 +2169,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func presentAnalyticsSettings() {
         guard analytics.isConfigured else {
             let alert = NSAlert()
-            alert.messageText = "통계 연결 준비 중"
-            alert.informativeText = "Supabase 프로젝트가 연결되면 이 설정을 사용할 수 있어요."
-            alert.addButton(withTitle: "확인")
+            alert.messageText = L("통계 연결 준비 중")
+            alert.informativeText = L("Supabase 프로젝트가 연결되면 이 설정을 사용할 수 있어요.")
+            alert.addButton(withTitle: L("확인"))
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
             return
@@ -2121,12 +2179,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let currentlyEnabled = analytics.consent == true
         let alert = NSAlert()
-        alert.messageText = "익명 사용 통계"
+        alert.messageText = L("익명 사용 통계")
         alert.informativeText = currentlyEnabled
-            ? "현재 익명 통계를 보내고 있어요. 이름과 Zoom 회의 정보는 수집하지 않아요."
-            : "현재 익명 통계를 보내지 않고 있어요. 앱 실행과 선택한 표시 스타일만 수집할 수 있어요."
-        alert.addButton(withTitle: currentlyEnabled ? "통계 보내기 끄기" : "통계 보내기 켜기")
-        alert.addButton(withTitle: "취소")
+            ? L("현재 익명 통계를 보내고 있어요. 이름과 Zoom 회의 정보는 수집하지 않아요.")
+            : L("현재 익명 통계를 보내지 않고 있어요. 앱 실행과 선택한 표시 스타일만 수집할 수 있어요.")
+        alert.addButton(withTitle: currentlyEnabled ? L("통계 보내기 끄기") : L("통계 보내기 켜기"))
+        alert.addButton(withTitle: L("취소"))
 
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -2260,6 +2318,22 @@ private func exportPreviews(to destination: String) throws {
                   let bitmap = NSBitmapImageRep(data: iconData),
                   let png = bitmap.representation(using: .png, properties: [:]) else { continue }
             try png.write(to: iconDirectory.appendingPathComponent("\(kind.filename).png"))
+
+            // Real menu bar size, drawn at 2x like a Retina display.
+            let actual = makeCharacterIcon(character: character, kind: kind)
+            if let actualRep = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 72, pixelsHigh: 44, bitsPerSample: 8,
+                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                bytesPerRow: 0, bitsPerPixel: 0
+            ) {
+                actualRep.size = actual.size
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: actualRep)
+                actual.draw(in: NSRect(origin: .zero, size: actual.size))
+                NSGraphicsContext.restoreGraphicsState()
+                try actualRep.representation(using: .png, properties: [:])?
+                    .write(to: iconDirectory.appendingPathComponent("\(kind.filename)@menubar.png"))
+            }
         }
     }
 }
@@ -2276,6 +2350,10 @@ if CommandLine.arguments.contains("--self-test") {
         (["다른 사람, 컴퓨터 오디오 음소거 해제됨", "비디오 중지"], ["오디오 음소거 해제", "비디오 중지"], DeviceState(microphoneOn: false, cameraOn: true, meetingActive: true)),
         (["다른 사람, 컴퓨터 오디오 음소거됨", "비디오 시작"], ["오디오 음소거", "비디오 시작"], DeviceState(microphoneOn: true, cameraOn: false, meetingActive: true)),
         (["오디오 음소거 해제", "비디오 시작", "모두 음소거 해제"], [], .quiet),
+        (["ミュート解除", "ビデオの開始"], [], .quiet),
+        (["ミュート", "ビデオの停止"], [], DeviceState(microphoneOn: true, cameraOn: true, meetingActive: true)),
+        (["オーディオに参加", "ビデオの停止"], [], DeviceState(microphoneOn: false, cameraOn: true, meetingActive: true)),
+        (["ミュート", "ビデオの開始", "全員をミュート", "参加者"], [], DeviceState(microphoneOn: true, cameraOn: false, meetingActive: true)),
         ([], [], DeviceState(microphoneOn: false, cameraOn: false, meetingActive: false)),
     ]
     var passed = true
@@ -2286,7 +2364,7 @@ if CommandLine.arguments.contains("--self-test") {
     if monitor.labelPriority(role: "AXUnknown", identifier: "") != 0 { passed = false }
     if monitor.labelPriority(role: "AXStaticText", identifier: "") != 0 { passed = false }
     if monitor.labelPriority(role: "AXMenuItem", identifier: "onMuteAudio:") != 2 { passed = false }
-    print(passed ? "PASS all 13 microphone, camera, and participant-isolation regressions" : "FAIL regressions")
+    print(passed ? "PASS all 17 microphone, camera, and participant-isolation regressions" : "FAIL regressions")
     exit(passed ? EXIT_SUCCESS : EXIT_FAILURE)
 }
 
