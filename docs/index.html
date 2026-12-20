@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Psst: 쉿, 마이크가 켜져 있어요</title>
   <meta name="description" content="Zoom 마이크와 카메라 상태를 실시간으로 보여 주고, 클릭 한 번으로 끌 수 있는 무료 Mac 앱">
-  <link rel="canonical" href="https://arajung-hub.github.io/psst/">
+  <link rel="canonical" href="https://psst-mac.vercel.app/">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 
@@ -14,15 +14,15 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:title" content="쉿, 마이크가 켜져 있어요">
   <meta property="og:description" content="Zoom 마이크와 카메라 상태를 실시간으로 보여 주고, 클릭 한 번으로 끌 수 있는 무료 Mac 앱">
-  <meta property="og:url" content="https://arajung-hub.github.io/psst/">
-  <meta property="og:image" content="https://arajung-hub.github.io/psst/og.png">
+  <meta property="og:url" content="https://psst-mac.vercel.app/">
+  <meta property="og:image" content="https://psst-mac.vercel.app/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="쉿, 마이크가 켜져 있어요. 메뉴바와 화면에 떠서 알려 주는 카피바라">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="쉿, 마이크가 켜져 있어요">
   <meta name="twitter:description" content="Zoom 마이크와 카메라 상태를 실시간으로 보여 주고, 클릭 한 번으로 끌 수 있는 무료 Mac 앱">
-  <meta name="twitter:image" content="https://arajung-hub.github.io/psst/og.png">
+  <meta name="twitter:image" content="https://psst-mac.vercel.app/og.png">
   <meta name="theme-color" content="#23252f">
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
@@ -71,7 +71,10 @@
     }
     .button:hover { background: #ececf1; }
     .ghost { color: var(--slate-soft); font-size: 15px; font-weight: 500; }
-    .meta { margin-top: 16px; font-size: 14px; color: var(--slate); }
+    .specs { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 22px 0 0; font-size: 13px; }
+    .specs div { display: flex; flex-direction: column; gap: 3px; }
+    .specs dt { color: var(--slate); font-weight: 500; }
+    .specs dd { margin: 0; color: #d9dcea; font-weight: 600; }
     .hero-art { position: relative; min-height: 300px; }
     .hero-art .pet { width: 100%; max-width: 420px; display: block; margin-left: auto; }
     .hero-art .capsule { width: 62%; max-width: 270px; display: block; margin: 8px 0 0 auto; margin-right: 8%; }
@@ -166,12 +169,17 @@
       <div class="hero-grid">
         <div>
           <h1>쉿,<br><em>마이크</em>가 켜져 있어요</h1>
-          <p class="lead">Zoom 마이크와 카메라 상태를 화면에 실시간으로 보여 주고, 클릭 한 번으로 끌 수 있어요.</p>
+          <p class="lead">Zoom 마이크와 카메라 상태를 화면에 실시간으로 보여 줘요. 켜진 장치는 상태 창이나 메뉴바에서 끌 수 있어요.</p>
           <div class="actions">
             <a class="button" href="https://github.com/arajung-hub/psst/releases/download/v0.5.6/Psst-0.5.6-notarized-macOS.dmg">Mac용 무료로 받기</a>
             <a class="ghost" href="#install">설치 방법 보기</a>
           </div>
-          <p class="meta">0.5.6, Apple Silicon Mac, macOS 13 이상. Apple 공증을 받은 앱이에요.</p>
+          <dl class="specs">
+            <div><dt>버전</dt><dd>0.5.6</dd></div>
+            <div><dt>요구 사항</dt><dd>macOS 13 이상, Apple Silicon</dd></div>
+            <div><dt>보안</dt><dd>Apple 공증 완료</dd></div>
+            <div><dt>가격</dt><dd>무료</dd></div>
+          </dl>
         </div>
         <div class="hero-art">
           <img class="pet" src="assets/hires/capybara-microphone-on.png" alt="마이크가 켜져 있다고 알리는 카피바라">
@@ -183,38 +191,38 @@
 
   <main class="inner">
     <section>
-      <h2>회의 중에 놀랄 일이 줄어요</h2>
-      <p class="desc">마이크가 켜진 줄 모르고 혼잣말을 하거나, 카메라가 켜진 걸 늦게 알아차리는 일을 막아 줘요.</p>
+      <h2>기능</h2>
+      <p class="desc">마이크나 카메라가 켜진 걸 모른 채 회의를 이어 가지 않도록, 상태를 늘 화면에 띄워 둬요.</p>
       <div class="points">
         <div class="point">
           <div class="shot"><img src="assets/hires/capsule-live.png" alt="마이크와 카메라가 모두 켜진 상태"></div>
-          <h3>켜져 있으면 보여 줘요</h3>
-          <p>회의가 시작되면 화면에 작은 창이 떠요. 마이크와 카메라 중 무엇이 켜져 있는지 색으로 바로 알 수 있어요.</p>
+          <h3>실시간 상태 표시</h3>
+          <p>회의가 시작되면 화면에 작은 상태 창이 떠요. 마이크와 카메라 중 켜진 것을 색으로 구분해요.</p>
         </div>
         <div class="point">
           <div class="shot"><img src="assets/hires/controls-both.png" alt="마이크 끄기, 카메라 끄기 버튼"></div>
-          <h3>그 자리에서 끌 수 있어요</h3>
-          <p>창에 마우스를 올리면 끄기 버튼이 나와요. Zoom 창을 찾아가지 않아도 돼요.</p>
+          <h3>끄기</h3>
+          <p>상태 창에 마우스를 올리면 켜진 장치의 끄기 버튼이 나와요. 메뉴바의 설정 창에서도 끌 수 있어요.</p>
         </div>
         <div class="point">
           <div class="shot"><img src="assets/hires/capsule-quiet.png" alt="모두 꺼진 상태"></div>
-          <h3>켜는 건 Zoom에서만</h3>
-          <p>잘못 눌러서 마이크가 켜지는 일이 없도록, Psst는 끄는 것만 해요. 꺼진 장치에는 버튼이 나오지 않아요.</p>
+          <h3>켜기는 Zoom에서</h3>
+          <p>실수로 마이크가 켜지는 일을 막으려고 Psst는 끄기만 지원해요. 꺼진 장치에는 버튼이 없어요.</p>
         </div>
       </div>
     </section>
 
     <section>
-      <h2>마음에 드는 모양을 골라요</h2>
-      <p class="desc">메뉴바 아이콘을 눌러 언제든 바꿀 수 있어요.</p>
+      <h2>표시 모양</h2>
+      <p class="desc">기본형 4종과 동물형 12종 중에서 고를 수 있어요. 메뉴바 아이콘을 누르면 언제든 바꿀 수 있어요.</p>
       <div class="looks">
         <figure class="settings-shot">
           <img src="assets/hires/settings-animal.png" alt="Psst 설정 창. 기본형과 동물형 탭, 동물 12종 카드">
-          <figcaption>메뉴바 아이콘을 누르면 나오는 설정 창이에요. 동물형은 12종이에요.</figcaption>
+          <figcaption>메뉴바 아이콘을 누르면 열리는 설정 창</figcaption>
         </figure>
         <div class="look">
           <h3>기본형 4종</h3>
-          <p>글자로 또렷하게, 또는 아이콘만 작게</p>
+          <p>문구로 보여 주는 모양과 아이콘만 보여 주는 모양</p>
           <div class="basic-list">
             <figure><img src="assets/hires/capsule-live.png" alt=""><figcaption>상태 캡슐</figcaption></figure>
             <figure><img src="assets/hires/dual-tiles-live.png" alt=""><figcaption>듀얼 타일</figcaption></figure>
@@ -226,7 +234,7 @@
     </section>
 
     <section id="install">
-      <h2>설치는 1분이면 돼요</h2>
+      <h2>설치</h2>
       <ol class="steps">
         <li><strong>받아서 열기</strong>위의 버튼으로 DMG 파일을 받아서 열어요.</li>
         <li><strong>옮기기</strong>Psst를 응용 프로그램 폴더로 끌어 옮겨요.</li>
@@ -237,18 +245,18 @@
     </section>
 
     <section>
-      <h2>회의 내용은 보지 않아요</h2>
+      <h2>개인정보</h2>
       <p class="desc">손쉬운 사용 권한은 Zoom 메뉴에 적힌 마이크와 카메라 상태를 읽는 데만 써요.</p>
       <div class="privacy">
-        <div><strong>소리와 영상은 그대로</strong><span>음성, 영상, 회의 내용은 읽지도 보내지도 않아요.</span></div>
-        <div><strong>통계는 고를 수 있어요</strong><span>처음 실행할 때 동의한 경우에만 앱 실행과 고른 모양을 익명으로 보내요.</span></div>
-        <div><strong>계정이 필요 없어요</strong><span>가입이나 로그인 없이 바로 써요.</span></div>
+        <div><strong>회의 내용</strong><span>음성, 영상, 대화 내용은 읽거나 보내지 않아요.</span></div>
+        <div><strong>익명 통계</strong><span>첫 실행 때 동의한 경우에만 앱 실행과 고른 모양을 보내요. 설정 창의 스위치로 언제든 끌 수 있어요.</span></div>
+        <div><strong>계정</strong><span>가입이나 로그인이 필요 없어요.</span></div>
       </div>
     </section>
 
     <section id="feedback">
-      <h2>써 보고 의견을 남겨 주세요</h2>
-      <p class="desc">불편했던 점, 있었으면 하는 기능, 좋았던 점 모두 좋아요. 다음 버전을 만들 때 하나씩 읽어 볼게요.</p>
+      <h2>의견 보내기</h2>
+      <p class="desc">불편한 점이나 필요한 기능을 알려 주세요. 앱의 설정 창에서도 보낼 수 있어요.</p>
       <form class="feedback" id="feedback-form" novalidate>
         <div class="field">
           <label for="fb-message">의견</label>

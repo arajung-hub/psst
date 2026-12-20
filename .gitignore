@@ -10,3 +10,4 @@ build/
 notary-credentials*
 preview/ui-v2/
 preview/ui-v3/
+.vercel
