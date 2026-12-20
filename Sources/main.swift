@@ -108,7 +108,7 @@ enum BasicVariant: String, CaseIterable {
         switch self {
         case .capsule: return NSSize(width: basicCapsuleWidth(), height: 50)
         case .dualTiles: return NSSize(width: 162, height: 66)
-        case .iconBar: return NSSize(width: 86, height: 46)
+        case .iconBar: return NSSize(width: 82, height: 46)
         case .statusRing: return NSSize(width: 86, height: 86)
         }
     }
@@ -846,7 +846,7 @@ private func drawBasicIndicator(
             )
             break
         }
-        let gap: CGFloat = 12
+        let gap: CGFloat = 8
         let startX = rect.midX - (iconSize.width * 2 + gap) / 2
         for index in 0..<2 {
             let microphone = index == 0
