@@ -56,6 +56,11 @@ enum MonitorObservation: Equatable {
     case state(DeviceState)
 }
 
+enum ZoomDevice: Equatable {
+    case microphone
+    case camera
+}
+
 enum VisualStyle: String, Equatable {
     case basic
     case animal
@@ -933,9 +938,114 @@ private final class BasicIndicatorView: NSView {
     }
 }
 
+private final class FirstClickButton: NSButton {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// What the turn-off controls show: which devices are on, which one is being turned off, and a failure note.
+struct DeviceControlState: Equatable {
+    var microphoneOn = false
+    var cameraOn = false
+    var busy: ZoomDevice?
+    var message: String?
+
+    var hasContent: Bool { microphoneOn || cameraOn || message != nil }
+}
+
+/// A small tray under the status window. It only offers turning off what is on.
+private final class DeviceControlTray {
+    let panel: NSPanel
+    var onTurnOff: ((ZoomDevice) -> Void)?
+
+    private let stack = NSStackView()
+    private let microphoneButton = FirstClickButton(title: "", target: nil, action: nil)
+    private let cameraButton = FirstClickButton(title: "", target: nil, action: nil)
+    private let messageLabel = NSTextField(labelWithString: "")
+    private let target = ButtonTarget()
+
+    private final class ButtonTarget: NSObject {
+        var handler: ((Int) -> Void)?
+        @objc func pressed(_ sender: NSButton) { handler?(sender.tag) }
+    }
+
+    init() {
+        panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 160, height: 36),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: true
+        )
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .statusBar
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        panel.hidesOnDeactivate = false
+        panel.becomesKeyOnlyIfNeeded = true
+
+        let background = NSVisualEffectView()
+        background.material = .popover
+        background.state = .active
+        background.blendingMode = .behindWindow
+        background.wantsLayer = true
+        background.layer?.cornerRadius = 10
+        background.layer?.masksToBounds = true
+        panel.contentView = background
+
+        for (button, tag) in [(microphoneButton, 0), (cameraButton, 1)] {
+            button.bezelStyle = .rounded
+            button.controlSize = .small
+            button.font = .systemFont(ofSize: 11, weight: .medium)
+            button.tag = tag
+            button.target = target
+            button.action = #selector(ButtonTarget.pressed(_:))
+        }
+        messageLabel.font = .systemFont(ofSize: 11, weight: .medium)
+        messageLabel.textColor = .secondaryLabelColor
+
+        stack.orientation = .horizontal
+        stack.alignment = .centerY
+        stack.spacing = 6
+        stack.edgeInsets = NSEdgeInsets(top: 6, left: 8, bottom: 6, right: 8)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.setViews([messageLabel, microphoneButton, cameraButton], in: .leading)
+        background.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: background.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: background.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: background.bottomAnchor),
+        ])
+
+        target.handler = { [weak self] tag in
+            self?.onTurnOff?(tag == 0 ? .microphone : .camera)
+        }
+    }
+
+    func apply(_ state: DeviceControlState) {
+        microphoneButton.isHidden = !state.microphoneOn
+        cameraButton.isHidden = !state.cameraOn
+        microphoneButton.title = state.busy == .microphone ? L("끄는 중") : L("마이크 끄기")
+        cameraButton.title = state.busy == .camera ? L("끄는 중") : L("카메라 끄기")
+        microphoneButton.isEnabled = state.busy == nil
+        cameraButton.isEnabled = state.busy == nil
+        messageLabel.stringValue = state.message ?? ""
+        messageLabel.isHidden = state.message == nil
+        stack.layoutSubtreeIfNeeded()
+        panel.setContentSize(stack.fittingSize)
+    }
+}
+
 final class IndicatorPanelController: NSWindowController, NSWindowDelegate {
     private let animalView: IndicatorView
     private let basicView: BasicIndicatorView
+    private let tray = DeviceControlTray()
+    private var controlState = DeviceControlState()
+    private var hideTrayWork: DispatchWorkItem?
+    var onTurnOff: ((ZoomDevice) -> Void)? {
+        get { tray.onTurnOff }
+        set { tray.onTurnOff = newValue }
+    }
     private var didRestorePosition = false
     private var currentKind: IndicatorKind = .quiet
     private var currentStyle: VisualStyle
@@ -978,6 +1088,83 @@ final class IndicatorPanelController: NSWindowController, NSWindowDelegate {
 
         super.init(window: panel)
         panel.delegate = self
+
+        for view in [animalView, basicView, tray.panel.contentView].compactMap({ $0 }) {
+            view.addTrackingArea(NSTrackingArea(
+                rect: .zero,
+                options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                owner: self,
+                userInfo: nil
+            ))
+        }
+    }
+
+    func updateControls(_ state: DeviceControlState) {
+        controlState = state
+        tray.apply(state)
+        if state.message != nil {
+            showTray()
+        } else if !state.hasContent {
+            hideTray()
+        } else if tray.panel.isVisible {
+            positionTray()
+        } else if isMouseOverIndicatorOrTray() {
+            showTray()
+        }
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        hideTrayWork?.cancel()
+        showTray()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        scheduleTrayHide()
+    }
+
+    private func scheduleTrayHide() {
+        hideTrayWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            if self.isMouseOverIndicatorOrTray() {
+                self.scheduleTrayHide()
+            } else if self.controlState.message == nil {
+                self.hideTray()
+            }
+        }
+        hideTrayWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: work)
+    }
+
+    private func isMouseOverIndicatorOrTray() -> Bool {
+        let point = NSEvent.mouseLocation
+        if let window, window.isVisible, window.frame.contains(point) { return true }
+        return tray.panel.isVisible && tray.panel.frame.insetBy(dx: -4, dy: -8).contains(point)
+    }
+
+    private func showTray() {
+        guard let window, window.isVisible, controlState.hasContent else { return }
+        positionTray()
+        if tray.panel.parent == nil { window.addChildWindow(tray.panel, ordered: .above) }
+        tray.panel.orderFrontRegardless()
+    }
+
+    private func hideTray() {
+        hideTrayWork?.cancel()
+        if let parent = tray.panel.parent { parent.removeChildWindow(tray.panel) }
+        tray.panel.orderOut(nil)
+    }
+
+    private func positionTray() {
+        guard let window else { return }
+        let frame = window.frame
+        let size = tray.panel.frame.size
+        var origin = NSPoint(x: frame.maxX - size.width, y: frame.minY - size.height - 6)
+        if let visible = (window.screen ?? NSScreen.main)?.visibleFrame {
+            if origin.y < visible.minY { origin.y = frame.maxY + 6 }
+            origin.x = max(visible.minX + 4, min(origin.x, visible.maxX - size.width - 4))
+        }
+        tray.panel.setFrameOrigin(origin)
     }
 
     required init?(coder: NSCoder) {
@@ -1007,6 +1194,7 @@ final class IndicatorPanelController: NSWindowController, NSWindowDelegate {
     }
 
     func hidePanel() {
+        hideTray()
         window?.orderOut(nil)
     }
 
@@ -1151,6 +1339,117 @@ final class ZoomStatusMonitor {
 
         lastKnownState = result
         publish(.state(result))
+    }
+
+    /// Presses Zoom's own "Mute Audio" or "Stop Video" control, only in the turning-off direction.
+    /// Psst never turns a device on. The completion reports whether Zoom really turned it off.
+    func turnOff(_ device: ZoomDevice, completion: @escaping (Bool) -> Void) {
+        guard AXIsProcessTrusted(),
+              let zoom = NSWorkspace.shared.runningApplications.first(where: isZoomApplication) else {
+            completion(false)
+            return
+        }
+        let root = AXUIElementCreateApplication(zoom.processIdentifier)
+        guard let target = turnOffTarget(for: device, in: root),
+              AXUIElementPerformAction(target, kAXPressAction as CFString) == .success else {
+            completion(false)
+            return
+        }
+
+        var attempts = 0
+        func verify() {
+            attempts += 1
+            scan()
+            let stillOn = device == .microphone ? lastKnownState.microphoneOn : lastKnownState.cameraOn
+            if !stillOn || lastObservation == .noMeeting {
+                completion(true)
+            } else if attempts < 8 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: verify)
+            } else {
+                completion(false)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: verify)
+    }
+
+    private func turnOffTarget(for device: ZoomDevice, in root: AXUIElement) -> AXUIElement? {
+        let marker = device == .microphone ? "onMuteAudio:" : "onMuteVideo:"
+        var remainingNodes = 1_500
+        var identifiedFound = false
+        var identified: AXUIElement?
+        var labelled: AXUIElement?
+
+        func string(_ element: AXUIElement, _ attribute: String) -> String {
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return "" }
+            return value as? String ?? ""
+        }
+
+        func visit(_ element: AXUIElement, depth: Int) {
+            guard remainingNodes > 0, depth <= 10, !identifiedFound else { return }
+            remainingNodes -= 1
+            let role = string(element, kAXRoleAttribute)
+            if ["AXButton", "AXCheckBox", "AXMenuItem"].contains(role) {
+                let labels = [kAXTitleAttribute, kAXDescriptionAttribute]
+                    .map { string(element, $0) }
+                    .filter { !$0.isEmpty }
+                if string(element, kAXIdentifierAttribute).contains(marker) {
+                    // Zoom's own menu command. Its title tells which way it would switch.
+                    identifiedFound = true
+                    if labels.contains(where: { Self.labelTurnsOff(device, $0, allowBareJapanese: true) }) {
+                        identified = element
+                    }
+                    return
+                }
+                if labelled == nil,
+                   labels.contains(where: { Self.labelTurnsOff(device, $0, allowBareJapanese: false) }) {
+                    labelled = element
+                }
+            }
+            var childrenValue: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &childrenValue) == .success,
+                  let children = childrenValue as? [AXUIElement] else { return }
+            for child in children {
+                visit(child, depth: depth + 1)
+                if remainingNodes <= 0 || identifiedFound { break }
+            }
+        }
+
+        var menuBarValue: CFTypeRef?
+        if AXUIElementCopyAttributeValue(root, kAXMenuBarAttribute as CFString, &menuBarValue) == .success,
+           let menuBarValue {
+            visit(unsafeBitCast(menuBarValue, to: AXUIElement.self), depth: 0)
+        }
+        if !identifiedFound { visit(root, depth: 0) }
+        return identifiedFound ? identified : labelled
+    }
+
+    /// True only when pressing a control with this label would turn the device off.
+    /// Anything about other people, everyone, or turning on is never pressed.
+    static func labelTurnsOff(_ device: ZoomDevice, _ raw: String, allowBareJapanese: Bool) -> Bool {
+        let label = raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let excluded = [
+            "all", "everyone", "other", "participant", "ask",
+            "모두", "다른 사람", "참가자", "요청",
+            "全員", "参加者", "求める",
+        ]
+        if excluded.contains(where: label.contains) { return false }
+        switch device {
+        case .microphone:
+            let turnsOn = [
+                "unmute", "muted", "join audio",
+                "음소거 해제", "음소거됨", "오디오 참가",
+                "ミュート解除", "オーディオに参加",
+            ]
+            if turnsOn.contains(where: label.contains) { return false }
+            let turnsOff = ["mute audio", "mute my audio", "mute microphone", "오디오 음소거", "마이크 음소거"]
+            return turnsOff.contains(where: label.contains) || (allowBareJapanese && label == "ミュート")
+        case .camera:
+            let turnsOn = ["start video", "turn on video", "비디오 시작", "카메라 켜기", "ビデオの開始"]
+            if turnsOn.contains(where: label.contains) { return false }
+            let turnsOff = ["stop video", "turn off video", "비디오 중지", "카메라 끄기", "ビデオの停止"]
+            return turnsOff.contains(where: label.contains)
+        }
     }
 
     private func isZoomApplication(_ application: NSRunningApplication) -> Bool {
@@ -1705,6 +2004,7 @@ private final class CharacterPickerViewController: NSViewController {
     var onOpenAccessibility: (() -> Void)?
     var onOpenAnalyticsSettings: (() -> Void)?
     var onQuit: (() -> Void)?
+    var onTurnOff: ((ZoomDevice) -> Void)?
 
     private var selectedCharacter: CharacterProfile
     private var selectedStyle: VisualStyle
@@ -1719,6 +2019,9 @@ private final class CharacterPickerViewController: NSViewController {
     private let animalRows = NSStackView()
     private let basicRows = NSStackView()
     private let modeHelp = NSTextField(wrappingLabelWithString: "")
+    private let microphoneOffButton = NSButton(title: "", target: nil, action: nil)
+    private let cameraOffButton = NSButton(title: "", target: nil, action: nil)
+    private var controlState = DeviceControlState()
 
     init(character: CharacterProfile, style: VisualStyle, basicVariant: BasicVariant, kind: IndicatorKind, observation: MonitorObservation = .noMeeting) {
         selectedCharacter = character
@@ -1747,7 +2050,16 @@ private final class CharacterPickerViewController: NSViewController {
         heading.orientation = .vertical
         heading.alignment = .leading
         heading.spacing = 3
-        let header = NSStackView(views: [heading, spacer(), statusBadge])
+        for (button, action) in [
+            (microphoneOffButton, #selector(turnOffMicrophone)),
+            (cameraOffButton, #selector(turnOffCamera)),
+        ] {
+            button.bezelStyle = .rounded
+            button.controlSize = .small
+            button.target = self
+            button.action = action
+        }
+        let header = NSStackView(views: [heading, spacer(), microphoneOffButton, cameraOffButton, statusBadge])
         header.orientation = .horizontal
         header.alignment = .centerY
         header.spacing = 10
@@ -1885,9 +2197,34 @@ private final class CharacterPickerViewController: NSViewController {
         case .permissionNeeded:
             modeHelp.stringValue = L("Zoom 상태를 읽으려면 접근성 권한이 필요해요.\n아래의 접근성 설정에서 권한을 켜 주세요.")
         case .state:
-            modeHelp.stringValue = L("현재 Zoom 회의의 마이크와 카메라 상태를 표시하고 있어요.\n이 앱은 두 장치를 직접 켜거나 끄지 않아요.")
+            modeHelp.stringValue = L("켜져 있는 마이크와 카메라는 여기서 바로 끌 수 있어요.\n켜는 건 Zoom에서 해요.")
+        }
+        applyControls()
+    }
+
+    func updateControls(_ state: DeviceControlState) {
+        controlState = state
+        guard isViewLoaded else { return }
+        applyControls()
+        if let message = state.message {
+            modeHelp.stringValue = message
+        } else {
+            refresh(character: selectedCharacter, style: selectedStyle, basicVariant: selectedBasicVariant, kind: currentKind, observation: observation)
         }
     }
+
+    private func applyControls() {
+        microphoneOffButton.isHidden = !controlState.microphoneOn
+        cameraOffButton.isHidden = !controlState.cameraOn
+        microphoneOffButton.title = controlState.busy == .microphone ? L("끄는 중") : L("마이크 끄기")
+        cameraOffButton.title = controlState.busy == .camera ? L("끄는 중") : L("카메라 끄기")
+        microphoneOffButton.isEnabled = controlState.busy == nil
+        cameraOffButton.isEnabled = controlState.busy == nil
+        if let message = controlState.message { modeHelp.stringValue = message }
+    }
+
+    @objc private func turnOffMicrophone() { onTurnOff?(.microphone) }
+    @objc private func turnOffCamera() { onTurnOff?(.camera) }
 
     @objc private func selectCharacter(_ sender: CharacterChoiceButton) { onSelectCharacter?(sender.character) }
     @objc private func selectBasicVariant(_ sender: BasicChoiceButton) { onSelectBasicVariant?(sender.variant) }
@@ -1917,6 +2254,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let statusAnimationStart = Date()
     private let pickerPopover = NSPopover()
     private var pickerController: CharacterPickerViewController?
+    private var turningOff: ZoomDevice?
+    private var controlMessage: String?
+    private var clearMessageWork: DispatchWorkItem?
 
     override init() {
         let storedID = UserDefaults.standard.string(forKey: "pets.character.id")
@@ -1982,6 +2322,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.onQuit = {
             NSApp.terminate(nil)
         }
+        controller.onTurnOff = { [weak self] device in
+            self?.turnOff(device)
+        }
+        panelController.onTurnOff = { [weak self] device in
+            self?.turnOff(device)
+        }
 
         pickerPopover.behavior = .transient
         pickerPopover.animates = true
@@ -2024,8 +2370,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     )
                 }
                 self.refreshPicker()
+                self.refreshControls()
                 self.updateStatusIcon()
             }
+        }
+    }
+
+    private func refreshControls() {
+        var state = DeviceControlState(busy: turningOff, message: controlMessage)
+        if case .state(let device) = currentObservation {
+            state.microphoneOn = device.microphoneOn
+            state.cameraOn = device.cameraOn
+        }
+        panelController.updateControls(state)
+        pickerController?.updateControls(state)
+    }
+
+    private func turnOff(_ device: ZoomDevice) {
+        guard turningOff == nil else { return }
+        turningOff = device
+        controlMessage = nil
+        clearMessageWork?.cancel()
+        refreshControls()
+        monitor.turnOff(device) { [weak self] succeeded in
+            guard let self else { return }
+            self.turningOff = nil
+            if !succeeded {
+                self.controlMessage = device == .microphone
+                    ? L("Zoom에서 마이크를 직접 꺼 주세요")
+                    : L("Zoom에서 카메라를 직접 꺼 주세요")
+                let work = DispatchWorkItem { [weak self] in
+                    self?.controlMessage = nil
+                    self?.refreshControls()
+                }
+                self.clearMessageWork = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.5, execute: work)
+            }
+            self.refreshControls()
         }
     }
 
@@ -2364,7 +2745,37 @@ if CommandLine.arguments.contains("--self-test") {
     if monitor.labelPriority(role: "AXUnknown", identifier: "") != 0 { passed = false }
     if monitor.labelPriority(role: "AXStaticText", identifier: "") != 0 { passed = false }
     if monitor.labelPriority(role: "AXMenuItem", identifier: "onMuteAudio:") != 2 { passed = false }
-    print(passed ? "PASS all 17 microphone, camera, and participant-isolation regressions" : "FAIL regressions")
+
+    // Turning off: only the off direction, never other people or everyone.
+    let turnOffCases: [(ZoomDevice, String, Bool, Bool)] = [
+        (.microphone, "Mute Audio", true, true),
+        (.microphone, "Unmute Audio", true, false),
+        (.microphone, "Mute my audio", false, true),
+        (.microphone, "Mute All", false, false),
+        (.microphone, "Ask All to Unmute", false, false),
+        (.microphone, "Join Audio", false, false),
+        (.microphone, "오디오 음소거", false, true),
+        (.microphone, "오디오 음소거 해제", false, false),
+        (.microphone, "컴퓨터 오디오 음소거됨", false, false),
+        (.microphone, "모두 음소거", false, false),
+        (.microphone, "다른 사람, 오디오 음소거", false, false),
+        (.microphone, "ミュート", true, true),
+        (.microphone, "ミュート", false, false),
+        (.microphone, "ミュート解除", true, false),
+        (.microphone, "全員をミュート", true, false),
+        (.camera, "Stop Video", true, true),
+        (.camera, "Start Video", true, false),
+        (.camera, "비디오 중지", false, true),
+        (.camera, "비디오 시작", false, false),
+        (.camera, "ビデオの停止", true, true),
+        (.camera, "ビデオの開始", true, false),
+    ]
+    for (index, test) in turnOffCases.enumerated()
+    where ZoomStatusMonitor.labelTurnsOff(test.0, test.1, allowBareJapanese: test.2) != test.3 {
+        print("FAIL turn-off case \(index + 1): \(test.1)")
+        passed = false
+    }
+    print(passed ? "PASS all 17 state regressions and \(turnOffCases.count) turn-off cases" : "FAIL regressions")
     exit(passed ? EXIT_SUCCESS : EXIT_FAILURE)
 }
 
