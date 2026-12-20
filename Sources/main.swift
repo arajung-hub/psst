@@ -2336,6 +2336,10 @@ private final class CharacterPickerViewController: NSViewController {
 
     @objc private func openAccessibility() { onOpenAccessibility?() }
     @objc private func toggleAnalytics(_ sender: NSSwitch) { onSetAnalytics?(sender.state == .on) }
+
+    /// --diagnose-stats-switch: clicks the real switch, the same way a person does.
+    func clickAnalyticsSwitch() { analyticsSwitch.performClick(nil) }
+    var analyticsSwitchIsOn: Bool { analyticsSwitch.state == .on }
     @objc private func sendFeedback() { onSendFeedback?() }
     @objc private func quitApplication() { onQuit?() }
 }
@@ -2612,11 +2616,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.start()
         updateStatusIcon()
 
+        if let index = arguments.firstIndex(of: "--diagnose-stats-switch"),
+           arguments.indices.contains(index + 1) {
+            let folder = URL(fileURLWithPath: arguments[index + 1])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.diagnoseStatsSwitch(into: folder)
+            }
+        }
+
         if argumentSet.contains("--show-picker") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
                 self?.showPicker()
             }
         }
+    }
+
+    /// Turns the stats switch off and on with real clicks, captures whatever window appears,
+    /// answers it with "보내지 않기", then puts the person's stats choice back as it was.
+    private func diagnoseStatsSwitch(into folder: URL) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let originalConsent = analytics.consent
+        var log: [String] = ["consent before: \(String(describing: originalConsent))"]
+        showPicker()
+        guard let picker = pickerController else { return }
+        if picker.analyticsSwitchIsOn {
+            picker.clickAnalyticsSwitch()
+            log.append("after click off: switch \(picker.analyticsSwitchIsOn), consent \(String(describing: analytics.consent)), modal \(NSApp.modalWindow != nil)")
+        }
+        var seen = "no window"
+        let probe = Timer(timeInterval: 0.6, repeats: false) { _ in
+            if let window = NSApp.modalWindow {
+                let texts = (window.contentView?.subviews ?? []).compactMap { ($0 as? NSTextField)?.stringValue }
+                let buttons = (window.contentView?.subviews ?? []).compactMap { ($0 as? NSButton)?.title }
+                seen = "window shown, visible \(window.isVisible), text \(texts), buttons \(buttons)"
+                if let frame = window.contentView?.superview {
+                    try? renderView(frame, to: folder.appendingPathComponent("stats-switch-window.png"), scale: 2)
+                }
+            }
+            NSApp.stopModal(withCode: .cancel)
+        }
+        RunLoop.main.add(probe, forMode: .modalPanel)
+        RunLoop.main.add(probe, forMode: .default)
+        picker.clickAnalyticsSwitch()
+        log.append("click on: \(seen)")
+        log.append("after choosing 보내지 않기: switch \(pickerController?.analyticsSwitchIsOn ?? false), consent \(String(describing: analytics.consent))")
+        if let originalConsent { analytics.setConsent(originalConsent) }
+        log.append("consent restored: \(String(describing: analytics.consent))")
+        try? log.joined(separator: "\n").write(to: folder.appendingPathComponent("result.txt"), atomically: true, encoding: .utf8)
+        NSApp.terminate(nil)
     }
 
     private func updateStatusIcon() {
