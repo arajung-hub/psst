@@ -2218,11 +2218,11 @@ private final class CharacterPickerViewController: NSViewController {
         credit.font = .systemFont(ofSize: 9, weight: .medium)
         credit.textColor = .tertiaryLabelColor
         credit.toolTip = "Designed and built by Ara Jung"
-        let footer = NSStackView(views: [settingsButton, feedbackButton, analyticsToggle, spacer(), credit, quitButton])
+        let footer = NSStackView(views: [analyticsToggle, settingsButton, feedbackButton, spacer(), credit, quitButton])
         footer.orientation = .horizontal
         footer.alignment = .centerY
         footer.spacing = 8
-        footer.setCustomSpacing(16, after: feedbackButton)
+        footer.setCustomSpacing(18, after: analyticsToggle)
 
         let content = NSStackView(views: [header, styleControl, visualContainer, separator, modeHelp, footer])
         content.orientation = .vertical
