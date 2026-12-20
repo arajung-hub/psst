@@ -2064,7 +2064,12 @@ private final class CharacterPickerViewController: NSViewController {
     var onSelectStyle: ((VisualStyle) -> Void)?
     var onSelectBasicVariant: ((BasicVariant) -> Void)?
     var onOpenAccessibility: (() -> Void)?
-    var onOpenAnalyticsSettings: (() -> Void)?
+    var onSetAnalytics: ((Bool) -> Void)?
+    /// Whether anonymous stats are on, shown as a switch in the footer (12/21: a setting that is
+    /// only on or off should look like a switch, not a button that opens a dialog).
+    var analyticsEnabled = false { didSet { analyticsSwitch.state = analyticsEnabled ? .on : .off } }
+    var analyticsAvailable = true { didSet { analyticsSwitch.isEnabled = analyticsAvailable } }
+    private let analyticsSwitch = NSSwitch()
     var onSendFeedback: (() -> Void)?
     var onQuit: (() -> Void)?
     var onTurnOff: ((ZoomDevice) -> Void)?
@@ -2187,9 +2192,22 @@ private final class CharacterPickerViewController: NSViewController {
         let settingsButton = NSButton(title: L("접근성 설정"), target: self, action: #selector(openAccessibility))
         settingsButton.bezelStyle = .rounded
         settingsButton.controlSize = .small
-        let analyticsButton = NSButton(title: L("통계 설정"), target: self, action: #selector(openAnalyticsSettings))
-        analyticsButton.bezelStyle = .rounded
-        analyticsButton.controlSize = .small
+        let analyticsLabel = NSTextField(labelWithString: L("익명 통계"))
+        analyticsLabel.font = .systemFont(ofSize: 11)
+        analyticsLabel.textColor = .secondaryLabelColor
+        analyticsSwitch.controlSize = .mini
+        analyticsSwitch.target = self
+        analyticsSwitch.action = #selector(toggleAnalytics(_:))
+        analyticsSwitch.state = analyticsEnabled ? .on : .off
+        analyticsSwitch.isEnabled = analyticsAvailable
+        let analyticsTip = L("앱 실행과 선택한 표시 스타일만 보내요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 보내지 않아요.")
+        analyticsLabel.toolTip = analyticsTip
+        analyticsSwitch.toolTip = analyticsTip
+        analyticsSwitch.setAccessibilityLabel(L("익명 통계"))
+        let analyticsToggle = NSStackView(views: [analyticsLabel, analyticsSwitch])
+        analyticsToggle.orientation = .horizontal
+        analyticsToggle.alignment = .centerY
+        analyticsToggle.spacing = 6
         let feedbackButton = NSButton(title: L("의견 보내기"), target: self, action: #selector(sendFeedback))
         feedbackButton.bezelStyle = .rounded
         feedbackButton.controlSize = .small
@@ -2200,10 +2218,11 @@ private final class CharacterPickerViewController: NSViewController {
         credit.font = .systemFont(ofSize: 9, weight: .medium)
         credit.textColor = .tertiaryLabelColor
         credit.toolTip = "Designed and built by Ara Jung"
-        let footer = NSStackView(views: [settingsButton, analyticsButton, feedbackButton, spacer(), credit, quitButton])
+        let footer = NSStackView(views: [settingsButton, feedbackButton, analyticsToggle, spacer(), credit, quitButton])
         footer.orientation = .horizontal
         footer.alignment = .centerY
         footer.spacing = 8
+        footer.setCustomSpacing(16, after: feedbackButton)
 
         let content = NSStackView(views: [header, styleControl, visualContainer, separator, modeHelp, footer])
         content.orientation = .vertical
@@ -2298,7 +2317,7 @@ private final class CharacterPickerViewController: NSViewController {
     @objc private func selectStyle(_ sender: NSSegmentedControl) { onSelectStyle?(sender.selectedSegment == 0 ? .basic : .animal) }
 
     @objc private func openAccessibility() { onOpenAccessibility?() }
-    @objc private func openAnalyticsSettings() { onOpenAnalyticsSettings?() }
+    @objc private func toggleAnalytics(_ sender: NSSwitch) { onSetAnalytics?(sender.state == .on) }
     @objc private func sendFeedback() { onSendFeedback?() }
     @objc private func quitApplication() { onQuit?() }
 }
@@ -2391,8 +2410,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.onOpenAccessibility = { [weak self] in
             self?.monitor.openAccessibilitySettings()
         }
-        controller.onOpenAnalyticsSettings = { [weak self] in
-            self?.presentAnalyticsSettings()
+        controller.analyticsAvailable = analytics.isConfigured
+        controller.analyticsEnabled = analytics.consent == true
+        controller.onSetAnalytics = { [weak self] enabled in
+            guard let self else { return }
+            self.analytics.setConsent(enabled)
+            if enabled { self.trackAppOpen() }
         }
         controller.onSendFeedback = { [weak self] in
             self?.pickerPopover.performClose(nil)
@@ -2544,6 +2567,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refreshPicker() {
+        pickerController?.analyticsEnabled = analytics.consent == true
         pickerController?.refresh(
             character: selectedCharacter,
             style: visualStyle,
@@ -2616,7 +2640,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = L("익명 사용 통계를 보낼까요?")
-        alert.informativeText = L("앱 실행과 선택한 표시 스타일만 수집해요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 수집하지 않아요. 통계 설정에서 언제든 바꿀 수 있어요.")
+        alert.informativeText = L("앱 실행과 선택한 표시 스타일만 수집해요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 수집하지 않아요. 설정 창의 익명 통계에서 언제든 끌 수 있어요.")
         alert.alertStyle = .informational
         alert.addButton(withTitle: L("보내기"))
         alert.addButton(withTitle: L("보내지 않기"))
@@ -2624,32 +2648,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let enabled = alert.runModal() == .alertFirstButtonReturn
         analytics.setConsent(enabled)
         if enabled { trackAppOpen() }
-    }
-
-    private func presentAnalyticsSettings() {
-        guard analytics.isConfigured else {
-            let alert = NSAlert()
-            alert.messageText = L("통계 연결 준비 중")
-            alert.informativeText = L("Supabase 프로젝트가 연결되면 이 설정을 사용할 수 있어요.")
-            alert.addButton(withTitle: L("확인"))
-            NSApp.activate(ignoringOtherApps: true)
-            alert.runModal()
-            return
-        }
-
-        let currentlyEnabled = analytics.consent == true
-        let alert = NSAlert()
-        alert.messageText = L("익명 사용 통계")
-        alert.informativeText = currentlyEnabled
-            ? L("현재 익명 통계를 보내고 있어요. 이름과 Zoom 회의 정보는 수집하지 않아요.")
-            : L("현재 익명 통계를 보내지 않고 있어요. 앱 실행과 선택한 표시 스타일만 수집할 수 있어요.")
-        alert.addButton(withTitle: currentlyEnabled ? L("통계 보내기 끄기") : L("통계 보내기 켜기"))
-        alert.addButton(withTitle: L("취소"))
-
-        NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        analytics.setConsent(!currentlyEnabled)
-        if !currentlyEnabled { trackAppOpen() }
+        refreshPicker()
     }
 
     /// "의견 보내기": a small native window with the message and an optional contact.
