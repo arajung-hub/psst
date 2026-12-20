@@ -1871,7 +1871,7 @@ private final class CharacterChoiceButton: NSButton {
         wantsLayer = true
         translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: 84),
+            widthAnchor.constraint(equalToConstant: 116),
             heightAnchor.constraint(equalToConstant: 76),
         ])
         updateAppearance()
@@ -1946,7 +1946,7 @@ private final class BasicChoiceButton: NSButton {
         wantsLayer = true
         translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: 242),
+            widthAnchor.constraint(equalToConstant: 244),
             heightAnchor.constraint(equalToConstant: 112),
         ])
         setAccessibilityLabel("\(variant.displayName), \(variant.detail)")
@@ -2127,7 +2127,7 @@ private final class CharacterPickerViewController: NSViewController {
         for rowStart in stride(from: 0, to: CharacterProfile.all.count, by: 4) {
             let row = NSStackView()
             row.orientation = .horizontal
-            row.spacing = 10
+            row.spacing = 12
             for index in rowStart..<min(rowStart + 4, CharacterProfile.all.count) {
                 let button = CharacterChoiceButton(character: CharacterProfile.all[index])
                 button.tag = index
@@ -2153,8 +2153,9 @@ private final class CharacterPickerViewController: NSViewController {
         }
 
         configure(styleControl, action: #selector(selectStyle(_:)))
-        styleControl.setWidth(238, forSegment: 0)
-        styleControl.setWidth(238, forSegment: 1)
+        // The tabs and both card grids share the same 500pt column so their left and right
+        // edges line up (12/21 feedback: the tabs used to stop short of the cards).
+        styleControl.segmentDistribution = .fillEqually
 
         visualContainer.translatesAutoresizingMaskIntoConstraints = false
         visualContainer.addSubview(animalRows)
