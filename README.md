@@ -13,7 +13,7 @@ Zoom 회의 중 마이크와 카메라 상태를 기본형 또는 동물형으�
 
 최신 베타는 [GitHub Releases](https://github.com/arajung-hub/psst/releases/latest)에서 받을 수 있습니다.
 
-[Mac용 설치 파일 받기 (DMG, 0.5.4)](https://github.com/arajung-hub/psst/releases/download/v0.5.4/Psst-0.5.4-notarized-macOS.dmg)
+[Mac용 설치 파일 받기 (DMG, 0.5.5)](https://github.com/arajung-hub/psst/releases/download/v0.5.5/Psst-0.5.5-notarized-macOS.dmg)
 
 <p align="center">
   <a href="https://github.com/arajung-hub/psst/releases/latest">
