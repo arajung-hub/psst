@@ -1850,6 +1850,14 @@ private func makeCharacterThumbnail(
     return image
 }
 
+/// A faint card border picked from the view's own light or dark mode. The system separator
+/// color came out dark when the window was rendered off screen for the site.
+private func cardBorderColor(for appearance: NSAppearance) -> NSColor {
+    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor.white.withAlphaComponent(0.14)
+        : NSColor.black.withAlphaComponent(0.09)
+}
+
 private final class CharacterChoiceButton: NSButton {
     let character: CharacterProfile
     private var thumbnail: NSImage?
@@ -1904,7 +1912,7 @@ private final class CharacterChoiceButton: NSButton {
         fill.setFill()
         card.fill()
 
-        (isChosen ? NSColor.controlAccentColor : NSColor.separatorColor.withAlphaComponent(0.78)).setStroke()
+        (isChosen ? NSColor.controlAccentColor : cardBorderColor(for: effectiveAppearance)).setStroke()
         card.lineWidth = isChosen ? 2 : 1
         card.stroke()
 
@@ -1961,7 +1969,7 @@ private final class BasicChoiceButton: NSButton {
         let card = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 13, yRadius: 13)
         (isChosen ? NSColor.controlAccentColor.withAlphaComponent(0.075) : NSColor.controlBackgroundColor.withAlphaComponent(0.65)).setFill()
         card.fill()
-        (isChosen ? NSColor.controlAccentColor : NSColor.separatorColor.withAlphaComponent(0.6)).setStroke()
+        (isChosen ? NSColor.controlAccentColor : cardBorderColor(for: effectiveAppearance)).setStroke()
         card.lineWidth = isChosen ? 1.8 : 1
         card.stroke()
 
@@ -2769,6 +2777,16 @@ private func exportHighResolution(to destination: String) throws {
             let view = BasicIndicatorView(frame: NSRect(origin: .zero, size: variant.panelSize))
             view.apply(kind, variant: variant)
             try renderView(view, to: root.appendingPathComponent("\(variant.rawValue)-\(kind.filename).png"), scale: scale)
+        }
+    }
+    for style in [VisualStyle.animal, .basic] {
+        let picker = CharacterPickerViewController(
+            character: .defaultCharacter, style: style, basicVariant: .capsule,
+            kind: .quiet, observation: .noMeeting
+        )
+        picker.view.appearance = NSAppearance(named: .aqua)
+        NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
+            try? renderView(picker.view, to: root.appendingPathComponent("settings-\(style.rawValue).png"), scale: 3)
         }
     }
     let tray = DeviceControlTray()
