@@ -2057,6 +2057,7 @@ private final class CharacterPickerViewController: NSViewController {
     var onSelectBasicVariant: ((BasicVariant) -> Void)?
     var onOpenAccessibility: (() -> Void)?
     var onOpenAnalyticsSettings: (() -> Void)?
+    var onSendFeedback: (() -> Void)?
     var onQuit: (() -> Void)?
     var onTurnOff: ((ZoomDevice) -> Void)?
 
@@ -2181,6 +2182,9 @@ private final class CharacterPickerViewController: NSViewController {
         let analyticsButton = NSButton(title: L("통계 설정"), target: self, action: #selector(openAnalyticsSettings))
         analyticsButton.bezelStyle = .rounded
         analyticsButton.controlSize = .small
+        let feedbackButton = NSButton(title: L("의견 보내기"), target: self, action: #selector(sendFeedback))
+        feedbackButton.bezelStyle = .rounded
+        feedbackButton.controlSize = .small
         let quitButton = NSButton(title: L("종료"), target: self, action: #selector(quitApplication))
         quitButton.bezelStyle = .rounded
         quitButton.controlSize = .small
@@ -2188,7 +2192,7 @@ private final class CharacterPickerViewController: NSViewController {
         credit.font = .systemFont(ofSize: 9, weight: .medium)
         credit.textColor = .tertiaryLabelColor
         credit.toolTip = "Designed and built by Ara Jung"
-        let footer = NSStackView(views: [settingsButton, analyticsButton, spacer(), credit, quitButton])
+        let footer = NSStackView(views: [settingsButton, analyticsButton, feedbackButton, spacer(), credit, quitButton])
         footer.orientation = .horizontal
         footer.alignment = .centerY
         footer.spacing = 8
@@ -2287,6 +2291,7 @@ private final class CharacterPickerViewController: NSViewController {
 
     @objc private func openAccessibility() { onOpenAccessibility?() }
     @objc private func openAnalyticsSettings() { onOpenAnalyticsSettings?() }
+    @objc private func sendFeedback() { onSendFeedback?() }
     @objc private func quitApplication() { onQuit?() }
 }
 
@@ -2373,6 +2378,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         controller.onOpenAnalyticsSettings = { [weak self] in
             self?.presentAnalyticsSettings()
+        }
+        controller.onSendFeedback = { [weak self] in
+            self?.pickerPopover.performClose(nil)
+            self?.presentFeedback()
         }
         controller.onQuit = {
             NSApp.terminate(nil)
@@ -2628,6 +2637,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !currentlyEnabled { trackAppOpen() }
     }
 
+    /// "의견 보내기": a small native window with the message and an optional contact.
+    /// A draft that failed to send is kept and shown again so nothing typed is lost.
+    private func presentFeedback(draft: String = "", contact: String = "", note: String? = nil) {
+        let alert = NSAlert()
+        alert.messageText = L("불편한 점이나 바라는 점을 알려 주세요")
+        alert.informativeText = note ?? L("적은 내용과 앱 버전, macOS 버전만 보내요. 답장이 필요하면 연락받을 곳도 적어 주세요.")
+        alert.addButton(withTitle: L("보내기"))
+        alert.addButton(withTitle: L("취소"))
+
+        let width: CGFloat = 320
+        let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: width, height: 110))
+        textView.font = .systemFont(ofSize: 13)
+        textView.isRichText = false
+        textView.allowsUndo = true
+        textView.string = draft
+        textView.textContainerInset = NSSize(width: 4, height: 6)
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 34, width: width, height: 110))
+        scroll.documentView = textView
+        scroll.hasVerticalScroller = true
+        scroll.borderType = .bezelBorder
+        let contactField = NSTextField(frame: NSRect(x: 0, y: 0, width: width, height: 24))
+        contactField.placeholderString = L("연락받을 곳 (선택)")
+        contactField.stringValue = contact
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 144))
+        accessory.addSubview(scroll)
+        accessory.addSubview(contactField)
+        alert.accessoryView = accessory
+        alert.window.initialFirstResponder = textView
+
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+
+        let message = textView.string
+        let contactValue = contactField.stringValue
+        guard FeedbackSender.isSendable(message) else {
+            presentFeedback(draft: message, contact: contactValue, note: L("두 글자 이상 적어 주세요."))
+            return
+        }
+        FeedbackSender.shared.send(message: message, contact: contactValue) { [weak self] succeeded in
+            if succeeded {
+                let done = NSAlert()
+                done.messageText = L("고마워요. 잘 받았어요.")
+                done.informativeText = L("다음 버전을 만들 때 하나씩 읽어 볼게요.")
+                done.addButton(withTitle: L("확인"))
+                NSApp.activate(ignoringOtherApps: true)
+                done.runModal()
+            } else {
+                self?.presentFeedback(
+                    draft: message,
+                    contact: contactValue,
+                    note: L("보내지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요.")
+                )
+            }
+        }
+    }
+
     private func showPicker() {
         guard let button = statusItem?.button else { return }
         refreshPicker()
@@ -2867,6 +2932,18 @@ if CommandLine.arguments.contains("--diagnose-once") {
 
 // Developer check: `--diagnose-turn-off microphone|camera <output-file>` presses Zoom's turn-off control once
 // and writes the result. It only ever turns a device off.
+if let index = CommandLine.arguments.firstIndex(of: "--diagnose-feedback"),
+   CommandLine.arguments.indices.contains(index + 2) {
+    // Developer check: sends one feedback row through the same path as the app and
+    // writes whether it was accepted. Delete the row in the dashboard afterwards.
+    let output = URL(fileURLWithPath: CommandLine.arguments[index + 2])
+    FeedbackSender.shared.send(message: CommandLine.arguments[index + 1], contact: nil) { succeeded in
+        try? "sent: \(succeeded)\n".write(to: output, atomically: true, encoding: .utf8)
+        exit(succeeded ? EXIT_SUCCESS : EXIT_FAILURE)
+    }
+    RunLoop.main.run()
+}
+
 if let index = CommandLine.arguments.firstIndex(of: "--diagnose-turn-off"),
    CommandLine.arguments.indices.contains(index + 2) {
     let device: ZoomDevice = CommandLine.arguments[index + 1] == "camera" ? .camera : .microphone

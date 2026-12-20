@@ -32,3 +32,9 @@ with check (
 
 create index if not exists feedback_created_at_idx
 on public.feedback (created_at desc);
+
+-- 앱 안 "의견 보내기"에서 보낼 때 버그를 찾기 쉽도록 앱 버전과 macOS 버전을 함께 받아요.
+-- 2026-12-21 추가 실행함.
+alter table public.feedback
+  add column if not exists app_version text check (app_version is null or char_length(app_version) <= 32),
+  add column if not exists os_version text check (os_version is null or char_length(os_version) <= 32);
