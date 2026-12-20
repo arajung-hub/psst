@@ -20,7 +20,7 @@
 "모두 꺼짐" = "All off";
 "물범" = "Seal";
 "보내기" = "Send";
-"보내지 않기" = "Don't send";
+"보내지 않기" = "Don’t Send";
 "상태 링" = "Status ring";
 "상태 캡슐" = "Status capsule";
 "상태를 문구로 또렷하게" = "Clear status in words";
@@ -84,3 +84,8 @@
 "익명 통계는 앱을 고치는 데 쓰고, 앱을 켠 것과 고른 모양만 보내요. 설정 창에서 언제든 끌 수 있어요." = "Anonymous stats help improve the app and only include app launches and the style you pick. You can turn them off anytime in settings.";
 "통계 보내고 시작하기" = "Send stats and start";
 "보내지 않고 시작하기" = "Start without stats";
+
+"익명 통계를 보낼까요?" = "Send anonymous stats?";
+"앱을 켠 것과 고른 모양만 보내요. 이름, Zoom 회의 정보, 마이크와 카메라 상태는 보내지 않아요." = "Psst only sends app launches and the style you pick. It never sends your name, Zoom meeting details, or mic and camera state.";
+"보낸 통계는 앱을 고치는 데만 써요. 설정 창의 익명 통계에서 언제든 끌 수 있어요." = "Stats are only used to improve the app. You can turn them off anytime with Anonymous stats in the settings window.";
+"통계 보내기" = "Send Stats";
